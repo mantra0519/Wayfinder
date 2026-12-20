@@ -1,0 +1,60 @@
+# References
+
+Every outside source used in this project, what it was used for, and when it was checked.
+Statuses: **used** (shaped code or docs), **checked** (read to make a decision), **planned** (to read
+before the related module is built).
+
+## From the assessment brief
+
+| Source | Used for | Status |
+|---|---|---|
+| [OpenAI function calling](https://help.openai.com/en/articles/8555517-function-calling-in-the-openai-api) | Tool definitions and structured arguments | planned |
+| [OpenAI Realtime API](https://developers.openai.com/api/docs/guides/realtime) | Voice design note (capability C) | planned |
+| [Google Maps Routes API](https://developers.google.com/maps/documentation/routes) | Routes, waypoints, route matrix | planned |
+| [Routes API traffic options](https://developers.google.com/maps/documentation/routes/traffic-opt) | Traffic-aware trade-offs, ETA note | planned |
+
+## Provider decisions (checked 2026-12-19)
+
+| Source | What it told us | Status |
+|---|---|---|
+| [Google Maps pricing categories](https://developers.google.com/maps/billing-and-pricing/pricing-categories) | Essentials SKUs: 10,000 free requests/month each; Enterprise SKUs: 1,000 | checked |
+| [Google Maps March 2025 billing changes](https://developers.google.com/maps/billing-and-pricing/march-2025) | Free usage caps replaced the old $200 monthly credit | checked |
+| [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) | Public server: limited capacity, max 1 request/second, attribution; LLM-generated code must follow the policy | checked |
+| [openrouteservice plans](https://openrouteservice.org/plans/) | Free standard plan: directions 2,000/day, 40/min; matrix 500/day | checked |
+| [OSRM demo server note](https://community.openstreetmap.org/t/osrm-route-api-rate-limit/114082) | The public OSRM server is a demo only; heavy use not allowed | checked |
+| [Groq structured outputs](https://console.groq.com/docs/structured-outputs) | `json_schema` strict mode on supported models; not combined with tool use | checked |
+| [Groq tool use](https://console.groq.com/docs/tool-use) | OpenAI-compatible tool definitions (JSON Schema parameters) | checked |
+
+## Design references
+
+| Source | Used for | Status |
+|---|---|---|
+| [Hexagonal architecture (Cockburn)](https://alistair.cockburn.us/hexagonal-architecture/) | Ports and adapters for maps and model providers | planned |
+| [Documenting architecture decisions (Nygard)](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) | ADR format in `docs/adr/` | planned |
+| [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/) | Prompt-injection and excessive-agency controls | planned |
+| [Spotlighting against indirect prompt injection (Hines et al., 2024)](https://arxiv.org/abs/2403.14720) | Marking untrusted text before it reaches the model | planned |
+| [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Idempotency-Key design for trip mutations | planned |
+| [PostgreSQL row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) | Per-user isolation in the database | planned |
+| [Reciprocal rank fusion (Cormack et al., 2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) | Hybrid retrieval for capability H | planned |
+| [The Twelve-Factor App: config](https://12factor.net/config) | Secrets and config from the environment | planned |
+
+## Similar work and research (checked 2026-12-19)
+
+| Source | Idea we take | Status |
+|---|---|---|
+| [Hao et al., LLMs Can Solve Real-World Planning Rigorously with Formal Verification Tools (NAACL 2025)](https://arxiv.org/abs/2404.11891) | LLM translates the request, a solver plans; when unsatisfiable, suggest relaxations | checked |
+| [Xie et al., TravelPlanner benchmark (2024)](https://arxiv.org/abs/2402.01622) | Constraint pass-rate metrics for the eval suite | planned |
+| [Beurer-Kellner et al., Design Patterns for Securing LLM Agents against Prompt Injections (2025)](https://arxiv.org/abs/2506.08837) | Plan-then-execute: tool outputs cannot change which actions run | checked |
+| [Del Rosario et al., Secure Plan-then-Execute Implementations (2025)](https://arxiv.org/abs/2509.08646) | Separating planning from execution for injection resistance | checked |
+| [Google Navigation SDK agentic capabilities](https://developers.google.com/maps/documentation/navigation/android-sdk/agentic-capabilities) | Orchestrator + tool declarations + tool executor split | checked |
+| [Google Cloud: Build trusted AI agents with Google Maps Platform](https://docs.cloud.google.com/architecture/agentic-ai-system-with-grounding-using-maps) | Reference architecture for grounded map agents | planned |
+| [Maps Grounding Lite (MCP)](https://developers.google.com/maps/ai/grounding-lite) | Considered; its place summaries are AI-generated, so not used as a source of facts | checked |
+| [Google Route Optimization API: time windows](https://developers.google.com/maps/documentation/route-optimization/time-windows) | Hard vs soft time-window vocabulary | checked |
+| [TomTom AI map agent plugin](https://docs.tomtom.com/maps-sdk-js/guides/plugins/ai-agent) | Selecting a tool subset per message | checked |
+| [Mapbox MCP server](https://docs.mapbox.com/location-ai/mcp-servers/mcp-server/) | Geo tools exposed over MCP | checked |
+
+## AI coding tools
+
+| Tool | How it was used |
+|---|---|
+| Claude (Anthropic) | Pair-programming assistant: design discussion, and drafting code and tests that I reviewed, ran and verified |
