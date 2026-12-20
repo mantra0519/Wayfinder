@@ -1,0 +1,13 @@
+{
+  "name": "@wayfinder/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zod schemas and types shared by the API, the web app and the model's structured output. No other dependencies.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "zod": "^4.3.0"
+  }
+}
