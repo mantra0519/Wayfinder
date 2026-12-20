@@ -1,0 +1,24 @@
+# Inspiration map
+
+Where each design decision comes from: my earlier work, or published research. Work descriptions
+are kept general: no employer code, internal names or customer details are used or referenced.
+
+| Decision in this project | Where I did it before | Where it lives here |
+|---|---|---|
+| Typed request, strict schema output, validation in code | Agentic AI Travel Planner: Pydantic request and plan models through strict JSON-schema output | `packages/contracts` |
+| Arithmetic in code, never in the model | Travel Planner: costs computed in code with exact decimals | `packages/domain` |
+| Narrow tools, deterministic supervisor, critic with checks, human approval before commit | Travel Planner: LangGraph supervisor, critic with deterministic checks, approval interrupt | `packages/ai` (planned) |
+| Prompt-injection guard before any model call | Travel Planner: fine-tuned MiniLM classifier for off-topic and injection | `packages/ai` (planned) |
+| Recorded responses replayed in CI, no API keys needed | Travel Planner: golden set with recorded cassettes as a CI gate | Fixture maps adapter, fake model, `evals/` (planned) |
+| Idempotent mutations with explicit conflict semantics | HarborShield: per-client idempotency with 409/422 semantics | `idempotency_key` table, trip confirm endpoint (planned) |
+| Circuit breaker and bounded retries around an external call | HarborShield: Polly circuit breaker on the model call | `packages/resilience`, `ResilientMapsProvider` |
+| Same tools exposed to the API and to an agent | HarborShield: MCP server over the same handlers as the REST API | Tool registry (planned) |
+| Measured, honest evaluation with known limits stated | HarborShield and Travel Planner READMEs | `evals/`, README |
+| Hybrid retrieval: full-text + vector + rank fusion, cite or abstain | Enterprise AI assistant work: hybrid retrieval in PostgreSQL (pgvector + full-text) | Capability H (planned) |
+| Database-enforced tenant isolation | Enterprise AI assistant work: PostgreSQL row-level security | `0002_roles_and_row_security.sql` |
+| Fail-fast configuration at startup | Enterprise AI assistant work: encryption-key validation at startup instead of per request | `apps/api/src/config.ts` |
+| No secrets in logs or error messages | Enterprise AI assistant work: fixed a startup error that printed a connection string | `packages/observability/redact.ts` |
+| Per-request token and cost accounting across parallel calls | Enterprise AI assistant work: request context propagated across parallel plugin calls | `packages/observability/context.ts` |
+| Durable, ordered processing that survives restarts | Enterprise AI assistant work: transactional PostgreSQL queue with crash recovery | Trip proposals and confirmations |
+| LLM as translator, solver as planner; relaxations when infeasible | Hao et al., NAACL 2025 | `packages/domain` (planned) |
+| Plan-then-execute against indirect prompt injection | Beurer-Kellner et al., 2025 | `packages/ai` (planned) |
