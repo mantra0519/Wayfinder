@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.key
+*api*key*.txt
+secrets/
+.DS_Store
+*.log
+
+# Private notes for Mantra only, never pushed
+notes/
+
+# Hariat's brief is marked confidential: keep it out of the public repository
+*Assessment*.pdf
+
+# Local agent instructions, never pushed
+CLAUDE.local.md
+.claude/
