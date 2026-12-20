@@ -1,0 +1,10 @@
+{
+  "name": "@wayfinder/resilience",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Timeouts, bounded retries with backoff, and a circuit breaker for every call that leaves the process.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
