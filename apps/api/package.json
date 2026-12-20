@@ -1,0 +1,24 @@
+{
+  "name": "@wayfinder/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Express REST API: composition root, routes and middleware. Model orchestration and every privileged tool run here.",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/server.ts",
+    "start": "tsx --env-file-if-exists=../../.env src/server.ts"
+  },
+  "dependencies": {
+    "@wayfinder/contracts": "0.1.0",
+    "@wayfinder/domain": "0.1.0",
+    "@wayfinder/observability": "0.1.0",
+    "express": "^5.2.0",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/supertest": "^6.0.0",
+    "supertest": "^7.1.0",
+    "tsx": "^4.23.0"
+  }
+}
