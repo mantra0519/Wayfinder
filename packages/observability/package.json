@@ -1,0 +1,13 @@
+{
+  "name": "@wayfinder/observability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Per-request context (AsyncLocalStorage), redaction of personal data and secrets, structured logging.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "pino": "^10.0.0"
+  }
+}
