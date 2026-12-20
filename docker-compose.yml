@@ -1,0 +1,21 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: wayfinder-db
+    environment:
+      POSTGRES_DB: navigator
+      POSTGRES_USER: navigator_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:-owner-dev-only}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-dev-only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./packages/db/docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U navigator_owner -d navigator"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  db-data:
