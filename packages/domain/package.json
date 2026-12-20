@@ -1,0 +1,13 @@
+{
+  "name": "@wayfinder/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic planning logic with no I/O: geometry, off-route detection, constraint solving, ETA bands.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@wayfinder/contracts": "0.1.0"
+  }
+}
