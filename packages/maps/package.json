@@ -1,0 +1,22 @@
+{
+  "name": "@wayfinder/maps",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MapsProvider port plus Google and fixture adapters. Provider-specific code never leaves this package.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@wayfinder/contracts": "0.1.0",
+    "@wayfinder/domain": "0.1.0",
+    "@wayfinder/resilience": "0.1.0",
+    "zod": "^4.3.0"
+  },
+  "scripts": {
+    "smoke:google": "tsx --env-file-if-exists=../../.env src/smokeGoogle.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.0"
+  }
+}
