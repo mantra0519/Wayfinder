@@ -9,7 +9,8 @@
   },
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "evals"
   ],
   "scripts": {
     "test": "vitest run",
@@ -21,7 +22,9 @@
     "db:migrate": "npm run migrate -w @wayfinder/db",
     "dev:api": "npm run dev -w @wayfinder/api",
     "smoke:google": "npm run smoke:google -w @wayfinder/maps",
-    "smoke:groq": "npm run smoke:groq -w @wayfinder/ai"
+    "smoke:groq": "npm run smoke:groq -w @wayfinder/ai",
+    "evals": "npm run run -w @wayfinder/evals",
+    "evals:record": "npm run record -w @wayfinder/evals --"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

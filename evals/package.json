@@ -1,0 +1,25 @@
+{
+  "name": "@wayfinder/evals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Golden eval set: recorded model replies, scripted failure cases, checks scored in code, results table.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "run": "tsx src/run.ts",
+    "record": "tsx --env-file-if-exists=../.env src/record.ts"
+  },
+  "dependencies": {
+    "@wayfinder/ai": "0.1.0",
+    "@wayfinder/contracts": "0.1.0",
+    "@wayfinder/maps": "0.1.0",
+    "@wayfinder/observability": "0.1.0",
+    "@wayfinder/resilience": "0.1.0",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.0"
+  }
+}
