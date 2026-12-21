@@ -10,7 +10,7 @@ text into a typed intent and proposes tool calls. Deterministic code validates e
 every tool, does every calculation and owns every write. The model never invents a place, a
 coordinate, a travel time or a traffic condition.
 
-> Status: in progress (Day 3 of 5): backend built and tested, web app not started. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
+> Status: in progress (Day 4 of 5): backend and eval suite built and tested, web app not started. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
 > for what is done, with the test that proves each item.
 
 ## Repository layout
@@ -27,10 +27,11 @@ packages/
   maps/           MapsProvider port: Google adapter, synthetic fixture adapter, resilience decorator
   ai/             Model port and adapters, budget guard, versioned prompts, intent extraction,
                   tool registry and the plan-then-execute orchestrator
+evals/            Golden set: recorded model replies, scripted failure cases, results table
 docs/             Plan, ADRs, requirements traceability, references
 ```
 
-Planned next: `apps/web` (React + MapLibre), `evals/`.
+Planned next: `apps/web` (React + MapLibre).
 
 ## Running it
 
@@ -45,6 +46,8 @@ npm run dev:api                 # http://localhost:4000/api/v1/health
 npm run check                   # typecheck + tests
 npm run smoke:google            # one real Places + Routes call with your key from .env
 npm run smoke:groq              # one real intent extraction with your Groq key (1 to 2 model calls)
+npm run evals                   # offline eval suite: writes evals/results.md (no API calls)
+npm run evals:record            # record real Groq replies for the eval cases (at most 20 calls)
 ```
 
 To run the API with no database at all: `STORE=memory`. The defaults are the simulated St.
@@ -55,6 +58,22 @@ On Windows PowerShell, set the variable first: `$env:DATABASE_OWNER_URL="postgre
 
 The database integration tests run when `TEST_DATABASE_OWNER_URL` and `TEST_DATABASE_APP_URL` are
 set, and are skipped otherwise.
+
+## Evaluation
+
+The golden set has 17 cases, all run against the simulated St. John's places and a fixed clock
+(ADR 0011). 11 *recorded* cases replay real `openai/gpt-oss-20b` replies recorded once from Groq;
+6 *scripted* cases fix the model reply to test what code does with it (outages, repairs, hostile
+place data). Checks are code, not a judge model. Full table, expected and actual per check:
+[evals/results.md](evals/results.md). CI regenerates it and fails if it changed unreviewed.
+
+| Prompt | Recorded cases (macro) | Checks in recorded cases (micro) | Scripted cases | Model cost, latency |
+|---|---|---|---|---|
+| `intent.extract@1` | 7/11 | 32/44 | 6/6 | $0.0025 for 11 calls, mean 710 ms |
+
+Known model failures, kept visible on purpose: a required deadline marked optional and an optional
+one marked required, "keep that order" not captured, "accessible parking" turned into a separate
+stop, and "by 6" guessed instead of asked.
 
 ## API
 
@@ -99,6 +118,7 @@ under PostgreSQL row-level security for that user. A real deployment would use a
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [docs/inspiration-map.md](docs/inspiration-map.md) | Which earlier projects each design decision comes from |
 | [docs/references.md](docs/references.md) | Every outside source used, and what for |
+| [evals/results.md](evals/results.md) | Eval results: expected, actual, pass or fail for every case |
 
 ## AI coding tools
 

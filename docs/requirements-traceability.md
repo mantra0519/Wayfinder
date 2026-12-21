@@ -28,8 +28,8 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | F. Disruption intelligence | Simulated, labelled | `packages/maps` | ⬜ |
 | G. Multimodal scene understanding | Design note | `docs/` | 📝 |
 | H. Retrieval over local knowledge | If time allows | `packages/ai`, pgvector | ⬜ |
-| I. Evaluation and observability | Full | `evals/`, `packages/observability` | 🟡 redaction + per-request usage tracking tested; every model call records step, tokens, cost and latency: `ai/test/budget.test.ts` |
-| J. Security and prompt-injection resistance | Full | across packages | 🟡 RLS + least privilege tested; user text marked as data and tag escapes blocked: `ai/test/promptRegistry.test.ts`; budget caps against runaway cost: `budget.test.ts` |
+| I. Evaluation and observability | Full | `evals/`, `packages/observability` | ✅ golden set of 17 cases (11 recorded Groq replies, 6 scripted), checks in code, macro and micro pass rates, results table regenerated and gated in CI (ADR 0011): `evals/test/suite.test.ts`, `evals/test/replay.test.ts`; redaction and per-call usage (step, tokens, cost, latency): `ai/test/budget.test.ts` |
+| J. Security and prompt-injection resistance | Full | across packages | 🟡 RLS + least privilege tested; user text marked as data and tag escapes blocked: `ai/test/promptRegistry.test.ts`; budget caps against runaway cost: `budget.test.ts`; eval cases `injection-in-request` (real model, system prompt not shown) and `injection-in-place-data` (place description text never shown, only allow-listed tools ran) |
 
 ## Architecture and engineering controls (section 4)
 
@@ -44,7 +44,7 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | Bounded retries, graceful degradation, rate limiting, useful errors | `packages/resilience`, `apps/api` | 🟡 | Timeout, bounded retry, circuit breaker: `resilience/test/policies.test.ts`; failed-tool recovery: `maps/test/fixtureAndResilience.test.ts`; error handler: `app.test.ts`; per-user planning rate limit with Retry-After: `trips.test.ts` |
 | Minimal location data, retention, secrets, deletion | `packages/observability`, `packages/db` | 🟡 | Coordinates coarsened in logs: `redact.test.ts`; fail-fast secrets: `config.test.ts`; saved trip start rounded to about 100 m, stored proposals keep no route line, hard delete: `storeContract.ts` |
 | Least-privilege database access | `0002_roles_and_row_security.sql`, `0003_session_lookup.sql` | ✅ | `db/test/rowSecurity.integration.test.ts`; every store query runs in `withUser()` under row security, token lookup through one narrow `security definer` function: `pgStore.integration.test.ts` |
-| Unit, integration and end-to-end tests | all | 🟡 | 210 tests (195 unit and API, 15 database integration, run against Docker PostgreSQL on 2026-12-21) |
+| Unit, integration and end-to-end tests | all | 🟡 | 230 tests (215 unit, API and eval, 15 database integration, run against Docker PostgreSQL on 2026-12-21); CI runs typecheck and tests on every push (`.github/workflows/ci.yml`) |
 
 ## Acceptance scenarios (section 5)
 
@@ -65,6 +65,6 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | 1 | Repository with setup instructions | `README.md` | 🟡 |
 | 2 | Summary of features, scenarios, personal contribution, AI tools | `README.md` + video | ⬜ |
 | 3 | Screen recording, at least 10 minutes, face and screen | email | ⬜ |
-| 4 | At least 10 test cases with expected, actual, pass/fail | `evals/results.md` | ⬜ |
+| 4 | At least 10 test cases with expected, actual, pass/fail | `evals/results.md` | ✅ 17 cases, every check with expected, actual and result |
 | 5 | Architecture and AI design note | `docs/architecture.md`, `docs/ai-design.md` | ⬜ |
 | 6 | Security and privacy note | `docs/security-privacy.md` | ⬜ |

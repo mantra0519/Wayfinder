@@ -9,7 +9,7 @@ are kept general: no employer code, internal names or customer details are used 
 | Arithmetic in code, never in the model | Travel Planner: costs computed in code with exact decimals | `packages/domain` |
 | Narrow tools, deterministic supervisor, critic with checks, human approval before commit | Travel Planner: LangGraph supervisor, critic with deterministic checks, approval interrupt | `packages/ai` (planned) |
 | Prompt-injection guard before any model call | Travel Planner: fine-tuned MiniLM classifier for off-topic and injection | `packages/ai` (planned) |
-| Recorded responses replayed in CI, no API keys needed | Travel Planner: golden set with recorded cassettes as a CI gate | Fixture maps adapter, `FakeModelClient`, `evals/` (planned) |
+| Recorded responses replayed in CI, no API keys needed | Travel Planner: golden set with recorded cassettes as a CI gate | Fixture maps adapter, `FakeModelClient`, `evals/` (recorded replies with a request hash, ADR 0011) |
 | Idempotent mutations with explicit conflict semantics | HarborShield: per-client idempotency with 409/422 semantics | `idempotency_key` table, trip confirm endpoint (planned) |
 | Circuit breaker and bounded retries around an external call | HarborShield: Polly circuit breaker on the model call | `packages/resilience`, `ResilientMapsProvider` |
 | Same tools exposed to the API and to an agent | HarborShield: MCP server over the same handlers as the REST API | Tool registry (planned) |
