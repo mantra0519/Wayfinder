@@ -12,3 +12,4 @@ Format adapted from Michael Nygard's ADRs (see `docs/references.md`).
 | [0005](0005-privacy-in-logs.md) | Redact secrets and coarsen location in every log and trace | Accepted |
 | [0006](0006-maps-provider-cost-and-resilience.md) | Maps provider: cheapest fields by default, resilience as a decorator | Accepted |
 | [0007](0007-ai-layer-budget-and-intent-extraction.md) | AI layer: one model port, a budget guard, versioned prompts, strict intent extraction | Accepted |
+| [0008](0008-constraint-solver-exact-search.md) | Constraint solver: exact search in plain code, relaxations instead of "impossible" | Accepted |
