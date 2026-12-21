@@ -1,4 +1,5 @@
 export type ErrorCode =
+  | "bad_request"
   | "validation_failed"
   | "not_found"
   | "unauthorized"
@@ -8,6 +9,7 @@ export type ErrorCode =
   | "internal";
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
+  bad_request: 400,
   validation_failed: 422,
   not_found: 404,
   unauthorized: 401,

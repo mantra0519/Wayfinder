@@ -9,9 +9,13 @@
     "start": "tsx --env-file-if-exists=../../.env src/server.ts"
   },
   "dependencies": {
+    "@wayfinder/ai": "0.1.0",
     "@wayfinder/contracts": "0.1.0",
+    "@wayfinder/db": "0.1.0",
     "@wayfinder/domain": "0.1.0",
+    "@wayfinder/maps": "0.1.0",
     "@wayfinder/observability": "0.1.0",
+    "@wayfinder/resilience": "0.1.0",
     "express": "^5.2.0",
     "zod": "^4.3.0"
   },
