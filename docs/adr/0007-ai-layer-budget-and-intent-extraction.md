@@ -52,6 +52,17 @@ Groq's docs (checked 2026-12-21, `docs/references.md`):
   a shared deployment would keep it in PostgreSQL.
 - If a provider leaves `usage` out, tokens are over-estimated (3 characters per token) so the
   budget errs on the safe side.
-- Not yet verified against the live API: whether Groq's strict mode accepts every keyword the
-  generated schema uses (`anyOf` with null, `format: date-time`, min/max). `npm run smoke:groq`
-  makes one real extraction to check this.
+- **Checked against the live API on 2026-12-21** (`npm run smoke:groq`). Groq first rejected the
+  schema: "anyOf disambiguation failed ... multiple candidate properties kind, strength". Its strict
+  mode needs exactly one fixed-choice field to tell union members apart, and every constraint
+  variant has two (`kind` and `strength`). Turning the extra `const` into a one-value `enum` did not
+  help. The converter now sends a union of objects as **one merged object** (variant-only fields
+  nullable, fixed-choice fields as the union of their values). The real discriminated union in Zod
+  still rejects a wrong mix such as `kind: "avoid"` with no `feature`, and that case goes to repair.
+  After the change: valid intent on the first attempt, 783 ms, 1,089 input and 183 output tokens,
+  $0.000251. `anyOf` with null, `format: date-time` and min/max were accepted.
+- Error messages from the provider are passed on (shortened, redacted, key removed), because the
+  first failure was impossible to diagnose from "answered 400" alone.
+- Quality seen in that one run, to turn into eval cases: "somewhere with accessible parking" became
+  a separate parking stop instead of an attribute of the mall, and "by 5 pm" was marked `must`
+  although the user did not say it was required.

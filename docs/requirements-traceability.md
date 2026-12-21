@@ -8,7 +8,7 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | Requirement | Where | Status | Evidence |
 |---|---|---|---|
 | Location permission, current location, graceful denial | `apps/web` | ⬜ | |
-| Natural-language destination and waypoints, targeted clarification | `packages/contracts/intent.ts`, `packages/ai` | 🟡 | `TripIntent` schema: `contracts/test/intent.test.ts`; extraction with clarifications, invented-coordinate rejection and one repair: `ai/test/extractIntent.test.ts` (fake model; live Groq not yet verified) |
+| Natural-language destination and waypoints, targeted clarification | `packages/contracts/intent.ts`, `packages/ai` | 🟡 | `TripIntent` schema: `contracts/test/intent.test.ts`; extraction with clarifications, invented-coordinate rejection and one repair: `ai/test/extractIntent.test.ts` (fake model); one live Groq extraction with `npm run smoke:groq` on 2026-12-21 (ADR 0007) |
 | Geocoding and place resolution through a provider; never fabricate | `packages/maps` | 🟡 | Google Places adapter with validated responses: `maps/test/googleMapsProvider.test.ts`; strict intent schema: `intent.test.ts` |
 | Route, map, distance, ETA, multi-stop | `packages/maps`, `apps/web` | 🟡 | Routes API adapter with legs and decoded geometry, up to 10 stops: `googleMapsProvider.test.ts` (map display not started) |
 | Live location, off-route detection, recalculation | `packages/domain/offRoute.ts` | 🟡 | `domain/test/offRoute.test.ts` (3 consecutive fixes, accuracy-aware) |
@@ -44,7 +44,7 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | Bounded retries, graceful degradation, rate limiting, useful errors | `packages/resilience`, `apps/api` | 🟡 | Timeout, bounded retry, circuit breaker: `resilience/test/policies.test.ts`; failed-tool recovery: `maps/test/fixtureAndResilience.test.ts`; error handler: `app.test.ts` |
 | Minimal location data, retention, secrets, deletion | `packages/observability`, `packages/db` | 🟡 | Coordinates coarsened in logs: `redact.test.ts`; fail-fast secrets: `config.test.ts` |
 | Least-privilege database access | `0002_roles_and_row_security.sql` | ✅ | `db/test/rowSecurity.integration.test.ts` |
-| Unit, integration and end-to-end tests | all | 🟡 | 108 tests (104 unit, 4 database integration) |
+| Unit, integration and end-to-end tests | all | 🟡 | 112 tests (108 unit, 4 database integration) |
 
 ## Acceptance scenarios (section 5)
 
