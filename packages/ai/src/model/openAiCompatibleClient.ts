@@ -1,4 +1,5 @@
 import { DependencyError, failureKindForStatus, realSleeper, withRetry, type RetryPolicy, type Sleeper } from "@wayfinder/resilience";
+import { redactString } from "@wayfinder/observability";
 import { z } from "zod";
 import type { ModelClient, StructuredRequest, StructuredResponse } from "./port.ts";
 
@@ -81,10 +82,11 @@ export class OpenAiCompatibleClient implements ModelClient {
     }
     if (!response.ok) {
       const retryAfter = Number(response.headers.get("retry-after"));
+      const reason = await this.providerReason(response);
       throw new DependencyError(
         "model",
         failureKindForStatus(response.status),
-        `the model provider answered ${response.status}`,
+        `the model provider answered ${response.status}${reason ? `: ${reason}` : ""}`,
         Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : undefined,
       );
     }
@@ -98,5 +100,16 @@ export class OpenAiCompatibleClient implements ModelClient {
       ? { inputTokens: parsed.data.usage.prompt_tokens, outputTokens: parsed.data.usage.completion_tokens }
       : { inputTokens: Math.ceil(inputChars / 3), outputTokens: Math.ceil(text.length / 3) };
     return { text, usage, model: parsed.data.model ?? this.model, latencyMs: this.clock() - started };
+  }
+
+  /**
+   * The provider's own error message (e.g. why a schema was rejected), so failures can be fixed.
+   * It is shortened, run through redaction, and the key is removed in case the provider echoes it.
+   */
+  private async providerReason(response: Response): Promise<string> {
+    const body = await response.json().catch(() => undefined);
+    const message = (body as { error?: { message?: unknown } } | undefined)?.error?.message;
+    if (typeof message !== "string") return "";
+    return redactString(message.split(this.options.apiKey).join("[REDACTED]")).slice(0, 300);
   }
 }

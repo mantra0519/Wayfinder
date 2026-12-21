@@ -80,6 +80,16 @@ describe("OpenAiCompatibleClient", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("passes on the provider's reason for a rejected request, shortened", async () => {
+    const reason = "json_schema: 'format' is not supported in strict mode " + "x".repeat(400);
+    const { fetchFn } = scriptedFetch([{ status: 400, body: { error: { message: reason } } }]);
+    const client = new OpenAiCompatibleClient({ apiKey: KEY, fetchFn, sleeper: noWait });
+    const error = (await client.completeJson(request).catch((e: Error) => e)) as Error;
+    expect(error).toMatchObject({ kind: "invalid_request" });
+    expect(error.message).toContain("answered 400: json_schema: 'format' is not supported");
+    expect(error.message.length).toBeLessThan(400);
+  });
+
   it("gives up after one retry on a lasting outage", async () => {
     const { fetchFn, calls } = scriptedFetch([{ status: 503, body: {} }, { status: 503, body: {} }, ok("{}")]);
     const client = new OpenAiCompatibleClient({ apiKey: KEY, fetchFn, sleeper: noWait });
