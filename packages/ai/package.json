@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@wayfinder/contracts": "0.1.0",
+    "@wayfinder/domain": "0.1.0",
+    "@wayfinder/maps": "0.1.0",
     "@wayfinder/observability": "0.1.0",
     "@wayfinder/resilience": "0.1.0",
     "zod": "^4.3.0"
