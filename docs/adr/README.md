@@ -14,3 +14,4 @@ Format adapted from Michael Nygard's ADRs (see `docs/references.md`).
 | [0007](0007-ai-layer-budget-and-intent-extraction.md) | AI layer: one model port, a budget guard, versioned prompts, strict intent extraction | Accepted |
 | [0008](0008-constraint-solver-exact-search.md) | Constraint solver: exact search in plain code, relaxations instead of "impossible" | Accepted |
 | [0009](0009-orchestrator-plan-then-execute.md) | Orchestrator: plan-then-execute, a tool registry with allow-lists, one model call per turn | Accepted |
+| [0010](0010-api-two-phase-confirm-and-storage.md) | API: proposals confirmed once with an Idempotency-Key; one storage port, two stores | Accepted |
