@@ -1,0 +1,18 @@
+{
+  "caseId": "smoke-request",
+  "prompt": "intent.extract@1",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-21T09:47:27.336Z",
+  "costUsd": 0.00025173,
+  "replies": [
+    {
+      "requestHash": "8c43732337695bf6de41cc879d4a96f6865bb0ae9a0259fc6446c23b3fa63e59",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"mall\",\"category\":\"other\"},\"stops\":[{\"query\":{\"text\":\"gas station\",\"category\":\"fuel\"},\"attributes\":null,\"visitMinutes\":null},{\"query\":{\"text\":\"accessible parking\",\"category\":\"parking\"},\"attributes\":[{\"name\":\"accessible_parking\",\"strength\":\"must\",\"value\":\"yes\"}],\"visitMinutes\":null}],\"constraints\":[{\"kind\":\"arrive_by\",\"at\":\"2026-12-21T17:00:00-03:30\",\"strength\":\"must\",\"minutes\":null,\"feature\":null,\"objective\":null}],\"clarifications\":[{\"field\":\"destination\",\"question\":\"Which mall would you like to visit?\"}]}",
+      "inputTokens": 1089,
+      "outputTokens": 185,
+      "latencyMs": 1078
+    }
+  ]
+}

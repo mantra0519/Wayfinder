@@ -1,0 +1,18 @@
+{
+  "caseId": "ambiguous-destination",
+  "prompt": "intent.extract@1",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-21T09:47:28.479Z",
+  "costUsd": 0.00020867,
+  "replies": [
+    {
+      "requestHash": "93622483d86cace5904c375e56ba6d9982bf6c8ddafd34b179e1146ac15ab3fe",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"mall\",\"category\":\"other\"},\"stops\":null,\"constraints\":null,\"clarifications\":[{\"field\":\"destination\",\"question\":\"Which mall would you like to go to?\"}]}",
+      "inputTokens": 1075,
+      "outputTokens": 72,
+      "latencyMs": 557
+    }
+  ]
+}

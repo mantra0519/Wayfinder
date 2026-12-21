@@ -1,0 +1,18 @@
+{
+  "caseId": "keep-order",
+  "prompt": "intent.extract@1",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-21T09:47:57.744Z",
+  "costUsd": 0.00023629,
+  "replies": [
+    {
+      "requestHash": "36dd68c0e4e7adfd1d4d9cf848e1dd58e2bcf31ebbae750b6ab60a5148fda10a",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"Harbourview Mall\",\"category\":\"other\"},\"stops\":[{\"query\":{\"text\":\"Pharmacy\",\"category\":\"pharmacy\"},\"attributes\":null,\"visitMinutes\":null},{\"query\":{\"text\":\"Coffee\",\"category\":\"coffee\"},\"attributes\":null,\"visitMinutes\":null}],\"constraints\":null,\"clarifications\":null}",
+      "inputTokens": 1085,
+      "outputTokens": 144,
+      "latencyMs": 1137
+    }
+  ]
+}

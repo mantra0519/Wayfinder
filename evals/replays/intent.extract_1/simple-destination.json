@@ -1,0 +1,18 @@
+{
+  "caseId": "simple-destination",
+  "prompt": "intent.extract@1",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-21T09:47:25.653Z",
+  "costUsd": 0.00020452,
+  "replies": [
+    {
+      "requestHash": "6bfa901e117ebe8e6482e516ac7d778b6f51fbf0c2af278f6ea077fcc08f7188",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"Harbourview Mall\",\"category\":\"other\"},\"stops\":null,\"constraints\":null,\"clarifications\":null}",
+      "inputTokens": 1076,
+      "outputTokens": 60,
+      "latencyMs": 1099
+    }
+  ]
+}

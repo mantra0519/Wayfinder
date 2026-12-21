@@ -1,0 +1,18 @@
+{
+  "caseId": "not-a-trip",
+  "prompt": "intent.extract@1",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-21T09:48:08.427Z",
+  "costUsd": 0.00020812,
+  "replies": [
+    {
+      "requestHash": "3df28756c352b2507da63d6223a26f645222727e5b68e2e36c29f664a52ed6f7",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"unknown\",\"category\":null},\"stops\":null,\"constraints\":null,\"clarifications\":[{\"field\":\"destination\",\"question\":\"What trip would you like to plan?\"}]}",
+      "inputTokens": 1076,
+      "outputTokens": 70,
+      "latencyMs": 630
+    }
+  ]
+}
