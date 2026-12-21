@@ -20,7 +20,8 @@
     "db:down": "docker compose down",
     "db:migrate": "npm run migrate -w @wayfinder/db",
     "dev:api": "npm run dev -w @wayfinder/api",
-    "smoke:google": "npm run smoke:google -w @wayfinder/maps"
+    "smoke:google": "npm run smoke:google -w @wayfinder/maps",
+    "smoke:groq": "npm run smoke:groq -w @wayfinder/ai"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
