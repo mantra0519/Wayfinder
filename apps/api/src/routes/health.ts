@@ -4,6 +4,8 @@ export interface HealthDependencies {
   checkDatabase: () => Promise<boolean>;
   mapsProvider: string;
   modelProvider: string;
+  /** "postgres" or "memory", so a demo without a database says so. */
+  store?: string;
 }
 
 export function healthRouter(deps: HealthDependencies): Router {
@@ -13,7 +15,7 @@ export function healthRouter(deps: HealthDependencies): Router {
     res.status(database ? 200 : 503).json({
       status: database ? "ok" : "degraded",
       checks: { database },
-      providers: { maps: deps.mapsProvider, model: deps.modelProvider },
+      providers: { maps: deps.mapsProvider, model: deps.modelProvider, ...(deps.store ? { store: deps.store } : {}) },
     });
   });
   return router;

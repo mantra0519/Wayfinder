@@ -1,5 +1,6 @@
 import { createLogger } from "@wayfinder/observability";
 import { createApp } from "./app.ts";
+import { composeDependencies } from "./compose.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 
 let config;
@@ -14,16 +15,13 @@ try {
 }
 
 const logger = createLogger({ level: config.LOG_LEVEL });
-
-const app = createApp({
-  logger,
-  health: {
-    checkDatabase: async () => false,
-    mapsProvider: config.mapsProvider,
-    modelProvider: config.modelProvider,
-  },
+const deps = composeDependencies(config, logger);
+const server = createApp(deps).listen(config.PORT, () => {
+  logger.info({ port: config.PORT, maps: config.mapsProvider, model: config.modelProvider, store: config.STORE }, "api listening");
 });
 
-app.listen(config.PORT, () => {
-  logger.info({ port: config.PORT, maps: config.mapsProvider, model: config.modelProvider }, "api listening");
-});
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    server.close(() => void deps.close().finally(() => process.exit(0)));
+  });
+}

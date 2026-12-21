@@ -24,6 +24,17 @@ describe("loadConfig", () => {
     }
   });
 
+  it("needs a database URL for the postgres store but not for the memory store", () => {
+    expect(() => loadConfig({})).toThrow(/DATABASE_URL: required when STORE=postgres/);
+    expect(loadConfig({ STORE: "memory" }).STORE).toBe("memory");
+  });
+
+  it("refuses the memory store in production", () => {
+    expect(() => loadConfig({ ...base, STORE: "memory", NODE_ENV: "production", MODEL_PROVIDER: "groq", GROQ_API_KEY: "x".repeat(24) })).toThrow(
+      /in-memory store/,
+    );
+  });
+
   it("refuses the fake model in production", () => {
     expect(() => loadConfig({ ...base, NODE_ENV: "production" })).toThrow(/fake model/);
   });

@@ -4,7 +4,8 @@ const ConfigSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// URL"),
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// URL").optional(),
+  STORE: z.enum(["postgres", "memory"]).default("postgres"),
   GOOGLE_MAPS_API_KEY: z.string().min(20).optional(),
   GROQ_API_KEY: z.string().min(20).optional(),
   MAPS_PROVIDER: z.enum(["google", "fixture"]).default("fixture"),
@@ -31,6 +32,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const config = parsed.data;
   const problems: string[] = [];
+  if (config.STORE === "postgres" && !config.DATABASE_URL) {
+    problems.push("DATABASE_URL: required when STORE=postgres");
+  }
+  if (config.NODE_ENV === "production" && config.STORE === "memory") {
+    problems.push("STORE: the in-memory store loses every trip on restart; use postgres in production");
+  }
   if (config.MAPS_PROVIDER === "google" && !config.GOOGLE_MAPS_API_KEY) {
     problems.push("GOOGLE_MAPS_API_KEY: required when MAPS_PROVIDER=google");
   }

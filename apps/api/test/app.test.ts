@@ -1,13 +1,8 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createLogger } from "@wayfinder/observability";
-import { createApp } from "../src/app.ts";
+import { testApp } from "./testApp.ts";
 
-const app = (databaseUp: boolean) =>
-  createApp({
-    logger: createLogger({ level: "silent" }),
-    health: { checkDatabase: async () => databaseUp, mapsProvider: "fixture", modelProvider: "fake" },
-  });
+const app = (databaseUp: boolean) => testApp({ databaseUp }).app;
 
 describe("api", () => {
   it("reports healthy when the database answers", async () => {
