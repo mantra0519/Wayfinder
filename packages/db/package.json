@@ -11,6 +11,7 @@
     "migrate": "tsx src/migrateCli.ts"
   },
   "dependencies": {
+    "@wayfinder/contracts": "0.1.0",
     "pg": "^8.23.0"
   },
   "devDependencies": {
