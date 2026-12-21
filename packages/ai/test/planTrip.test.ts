@@ -153,6 +153,19 @@ describe("planTrip", () => {
     expect(outcome.trace).toEqual([]);
   });
 
+  it("asks where to go, without calling any tool, when the request is not about a trip", async () => {
+    const notATrip = intent({
+      destination: { text: "Unknown" },
+      clarifications: [{ field: "destination", question: "Where would you like to go?" }],
+    });
+    const outcome = expectKind(await planTrip(notATrip, ctx, deps()), "clarify");
+    expect(outcome.trace).toEqual([]);
+    expect(outcome.questions).toEqual([{ field: "destination", question: "Where would you like to go?", options: [] }]);
+
+    const noQuestion = expectKind(await planTrip(intent({ destination: { text: "unknown" } }), ctx, deps()), "clarify");
+    expect(noQuestion.questions[0]).toMatchObject({ field: "destination", question: "Where would you like to go?" });
+  });
+
   it("returns outcomes that pass the shared contract", async () => {
     const { PlanOutcome } = await import("@wayfinder/contracts");
     for (const c of [ctx, harbourview]) {

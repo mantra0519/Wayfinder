@@ -67,6 +67,12 @@ export async function planTrip(intent: TripIntent, ctx: PlanTripContext, deps: P
   if (blocking.length > 0) {
     return { kind: "clarify", intent, questions: blocking.map((q) => ({ ...q, options: [] })), trace: [] };
   }
+  // The prompt marks a request that is not about a trip with destination "unknown". Searching the
+  // map for the word "unknown" would only find a random place, so ask before any tool runs.
+  if (intent.destination.text.trim().toLowerCase() === "unknown") {
+    const question = intent.clarifications.find((c) => c.field === "destination")?.question ?? "Where would you like to go?";
+    return { kind: "clarify", intent, questions: [{ field: "destination", question, options: [] }], trace: [] };
+  }
 
   try {
     // Step 1: destination.
