@@ -33,6 +33,24 @@ describe("toStrictJsonSchema", () => {
     });
   });
 
+  it("sends no union of objects, which Groq's strict mode cannot tell apart", () => {
+    walk(schema, (n) => {
+      const members = (n.anyOf ?? []) as Record<string, unknown>[];
+      expect(members.filter((m) => m.type === "object").length).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it("merges the constraint variants into one object that still lists every kind", () => {
+    const constraint = (schema.properties as any).constraints.anyOf[0].items;
+    expect(constraint.properties.kind).toEqual({
+      type: "string",
+      enum: ["arrive_by", "keep_stop_order", "max_detour_minutes", "avoid", "optimize_for"],
+    });
+    expect(constraint.properties.strength.enum).toEqual(["must", "prefer"]);
+    expect(constraint.properties.feature.anyOf).toContainEqual({ type: "null" });
+    expect(constraint.required).toEqual(Object.keys(constraint.properties));
+  });
+
   it("lets optional fields be null", () => {
     const destination = (schema.properties as any).destination;
     expect(destination.properties.category.anyOf).toContainEqual({ type: "null" });

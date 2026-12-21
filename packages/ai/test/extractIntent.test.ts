@@ -56,6 +56,21 @@ describe("extractIntent", () => {
     expect(model.requests).toHaveLength(2);
   });
 
+  it("accepts the merged constraint shape and rejects a wrong mix of fields", async () => {
+    const merged = (c: Record<string, unknown>) => ({
+      ...mallAndGas,
+      constraints: [{ kind: null, at: null, minutes: null, feature: null, objective: null, strength: "prefer", ...c }],
+    });
+    const model = new FakeModelClient([
+      { json: merged({ kind: "avoid" }) }, // avoid without a feature: the contract says no
+      { json: merged({ kind: "avoid", feature: "tolls" }) },
+    ]);
+    const result = await extractIntent(model, prompt, "Take me to the mall, no tolls if possible", options);
+    if (result.status !== "ok") throw new Error("expected ok");
+    expect(result.attempts).toBe(2);
+    expect(result.intent.constraints).toEqual([{ kind: "avoid", feature: "tolls", strength: "prefer" }]);
+  });
+
   it("repairs a reply that is not JSON at all", async () => {
     const model = new FakeModelClient([{ text: "Sure! Here is your trip:" }, { json: mallAndGas }]);
     const result = await extractIntent(model, prompt, "mall", options);
