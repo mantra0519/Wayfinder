@@ -1,0 +1,22 @@
+{
+  "name": "@wayfinder/ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Model port and adapters, budget guard, versioned prompts, intent extraction and (later) the orchestrator.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@wayfinder/contracts": "0.1.0",
+    "@wayfinder/observability": "0.1.0",
+    "@wayfinder/resilience": "0.1.0",
+    "zod": "^4.3.0"
+  },
+  "scripts": {
+    "smoke:groq": "tsx --env-file-if-exists=../../.env src/smokeGroq.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.0"
+  }
+}
