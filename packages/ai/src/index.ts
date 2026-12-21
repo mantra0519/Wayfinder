@@ -7,3 +7,8 @@ export * from "./model/openAiCompatibleClient.ts";
 export * from "./model/port.ts";
 export * from "./prompts/intentExtraction.ts";
 export * from "./prompts/registry.ts";
+export * from "./orchestrator/choosePlaces.ts";
+export * from "./orchestrator/handleTurn.ts";
+export * from "./orchestrator/planTrip.ts";
+export * from "./tools/mapsTools.ts";
+export * from "./tools/registry.ts";
