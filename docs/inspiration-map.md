@@ -9,7 +9,7 @@ are kept general: no employer code, internal names or customer details are used 
 | Arithmetic in code, never in the model | Travel Planner: costs computed in code with exact decimals | `packages/domain` |
 | Narrow tools, deterministic supervisor, critic with checks, human approval before commit | Travel Planner: LangGraph supervisor, critic with deterministic checks, approval interrupt | `packages/ai` (planned) |
 | Prompt-injection guard before any model call | Travel Planner: fine-tuned MiniLM classifier for off-topic and injection | `packages/ai` (planned) |
-| Recorded responses replayed in CI, no API keys needed | Travel Planner: golden set with recorded cassettes as a CI gate | Fixture maps adapter, fake model, `evals/` (planned) |
+| Recorded responses replayed in CI, no API keys needed | Travel Planner: golden set with recorded cassettes as a CI gate | Fixture maps adapter, `FakeModelClient`, `evals/` (planned) |
 | Idempotent mutations with explicit conflict semantics | HarborShield: per-client idempotency with 409/422 semantics | `idempotency_key` table, trip confirm endpoint (planned) |
 | Circuit breaker and bounded retries around an external call | HarborShield: Polly circuit breaker on the model call | `packages/resilience`, `ResilientMapsProvider` |
 | Same tools exposed to the API and to an agent | HarborShield: MCP server over the same handlers as the REST API | Tool registry (planned) |
@@ -19,6 +19,8 @@ are kept general: no employer code, internal names or customer details are used 
 | Fail-fast configuration at startup | Enterprise AI assistant work: encryption-key validation at startup instead of per request | `apps/api/src/config.ts` |
 | No secrets in logs or error messages | Enterprise AI assistant work: fixed a startup error that printed a connection string | `packages/observability/redact.ts` |
 | Per-request token and cost accounting across parallel calls | Enterprise AI assistant work: request context propagated across parallel plugin calls | `packages/observability/context.ts` |
+| Budgets on every model call: per call, per request, per day | Enterprise AI assistant work: agentic search with per-step budgets | `packages/ai/src/model/budget.ts` |
+| Strict, typed model output validated in code, with one repair | Travel Planner: strict JSON-schema output into Pydantic models | `packages/ai/src/intent/extractIntent.ts` |
 | Durable, ordered processing that survives restarts | Enterprise AI assistant work: transactional PostgreSQL queue with crash recovery | Trip proposals and confirmations |
 | LLM as translator, solver as planner; relaxations when infeasible | Hao et al., NAACL 2025 | `packages/domain` (planned) |
 | Plan-then-execute against indirect prompt injection | Beurer-Kellner et al., 2025 | `packages/ai` (planned) |

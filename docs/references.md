@@ -24,6 +24,9 @@ before the related module is built).
 | [OSRM demo server note](https://community.openstreetmap.org/t/osrm-route-api-rate-limit/114082) | The public OSRM server is a demo only; heavy use not allowed | checked |
 | [Groq structured outputs](https://console.groq.com/docs/structured-outputs) | `json_schema` strict mode on supported models; not combined with tool use | checked |
 | [Groq tool use](https://console.groq.com/docs/tool-use) | OpenAI-compatible tool definitions (JSON Schema parameters) | checked |
+| [Groq structured outputs](https://console.groq.com/docs/structured-outputs) (re-read 2026-12-21) | Strict mode on `openai/gpt-oss-20b` and `-120b`; all fields required, `additionalProperties: false`; no tools or streaming with it. Shaped `toStrictJsonSchema` and the adapter request (ADR 0007) | used |
+| [Groq models and prices](https://console.groq.com/docs/models) (checked 2026-12-21) | gpt-oss-20b $0.17 / $0.36 and gpt-oss-120b $0.33 / $0.71 per million input / output tokens: `GROQ_PRICES` in the budget guard | used |
+| [Groq rate limits](https://console.groq.com/docs/rate-limits) (checked 2026-12-21) | Rate-limit headers and `retry-after`; the page did not make clear which numbers are free-tier | checked |
 
 ## Design references
 
@@ -32,7 +35,7 @@ before the related module is built).
 | [Hexagonal architecture (Cockburn)](https://alistair.cockburn.us/hexagonal-architecture/) | Ports and adapters for maps and model providers | planned |
 | [Documenting architecture decisions (Nygard)](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) | ADR format in `docs/adr/` | planned |
 | [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/) | Prompt-injection and excessive-agency controls | planned |
-| [Spotlighting against indirect prompt injection (Hines et al., 2024)](https://arxiv.org/abs/2403.14720) | Marking untrusted text before it reaches the model | planned |
+| [Spotlighting against indirect prompt injection (Hines et al., 2024)](https://arxiv.org/abs/2403.14720) | Marking untrusted text before it reaches the model: the idea behind the `untrusted()` tag wrapper in the prompt registry (paper not yet re-read in full) | used |
 | [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Idempotency-Key design for trip mutations | planned |
 | [PostgreSQL row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) | Per-user isolation in the database | planned |
 | [Reciprocal rank fusion (Cormack et al., 2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) | Hybrid retrieval for capability H | planned |
