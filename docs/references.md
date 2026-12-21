@@ -47,8 +47,8 @@ before the related module is built).
 |---|---|---|
 | [Hao et al., LLMs Can Solve Real-World Planning Rigorously with Formal Verification Tools (NAACL 2025)](https://arxiv.org/abs/2404.11891) | LLM translates the request, a solver plans; when unsatisfiable, suggest relaxations | used (ADR 0008); abstract and approach checked, paper not re-read in full |
 | [Xie et al., TravelPlanner benchmark (2024)](https://arxiv.org/abs/2402.01622) | Constraint pass-rate metrics for the eval suite | planned |
-| [Beurer-Kellner et al., Design Patterns for Securing LLM Agents against Prompt Injections (2025)](https://arxiv.org/abs/2506.08837) | Plan-then-execute: tool outputs cannot change which actions run | checked |
-| [Del Rosario et al., Secure Plan-then-Execute Implementations (2025)](https://arxiv.org/abs/2509.08646) | Separating planning from execution for injection resistance | checked |
+| [Beurer-Kellner et al., Design Patterns for Securing LLM Agents against Prompt Injections (2025)](https://arxiv.org/abs/2506.08837) | Plan-then-execute: tool outputs cannot change which actions run | checked; used (ADR 0009) |
+| [Del Rosario et al., Secure Plan-then-Execute Implementations (2025)](https://arxiv.org/abs/2509.08646) | Separating planning from execution for injection resistance | checked; used (ADR 0009) |
 | [Google Navigation SDK agentic capabilities](https://developers.google.com/maps/documentation/navigation/android-sdk/agentic-capabilities) | Orchestrator + tool declarations + tool executor split | checked |
 | [Google Cloud: Build trusted AI agents with Google Maps Platform](https://docs.cloud.google.com/architecture/agentic-ai-system-with-grounding-using-maps) | Reference architecture for grounded map agents | planned |
 | [Maps Grounding Lite (MCP)](https://developers.google.com/maps/ai/grounding-lite) | Considered; its place summaries are AI-generated, so not used as a source of facts | checked |
