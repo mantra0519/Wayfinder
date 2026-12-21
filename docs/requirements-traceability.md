@@ -21,7 +21,7 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | Capability | Planned depth | Where | Status |
 |---|---|---|---|
 | A. Agentic trip-planning orchestrator (mandatory) | Full | `packages/ai` | 🟡 intent extraction done (ADR 0007); tool registry and orchestrator not started |
-| B. Constraint solving, multi-objective | Full | `packages/domain` | ⬜ |
+| B. Constraint solving, multi-objective | Full | `packages/domain/src/solver` | 🟡 solver done (ADR 0008): hard vs soft, deadline and detour from a route matrix, exact search over stop orders, smallest relaxations, explanation by code: `solver.test.ts`, `solverProblem.test.ts`, `solverExplain.test.ts`. Not yet wired to the orchestrator |
 | C. Voice agent | Design note | `docs/` | 📝 |
 | D. Privacy-aware memory | Small, working | `preference` table, `apps/api` | 🟡 schema only |
 | E. Predictive ETA with uncertainty | Prototype, labelled | `packages/domain` | ⬜ |
@@ -44,14 +44,14 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | Bounded retries, graceful degradation, rate limiting, useful errors | `packages/resilience`, `apps/api` | 🟡 | Timeout, bounded retry, circuit breaker: `resilience/test/policies.test.ts`; failed-tool recovery: `maps/test/fixtureAndResilience.test.ts`; error handler: `app.test.ts` |
 | Minimal location data, retention, secrets, deletion | `packages/observability`, `packages/db` | 🟡 | Coordinates coarsened in logs: `redact.test.ts`; fail-fast secrets: `config.test.ts` |
 | Least-privilege database access | `0002_roles_and_row_security.sql` | ✅ | `db/test/rowSecurity.integration.test.ts` |
-| Unit, integration and end-to-end tests | all | 🟡 | 112 tests (108 unit, 4 database integration) |
+| Unit, integration and end-to-end tests | all | 🟡 | 143 tests (139 unit, 4 database integration) |
 
 ## Acceptance scenarios (section 5)
 
 | Scenario | Capability | Status |
 |---|---|---|
 | Ambiguous request asks, does not guess | A | ⬜ |
-| Constraint conflict explained with alternatives | A + B | ⬜ |
+| Constraint conflict explained with alternatives | A + B | 🟡 solver side: "No plan meets every requirement" plus options such as "skip Coffee shop" or "arrive by 4:30 PM instead of 4:25 PM" (`solverExplain.test.ts`); not yet reachable from a request |
 | Mid-trip change keeps the deadline | A + B | ⬜ |
 | Untrusted place content is not followed | J | ⬜ |
 | Provider or model outage keeps the user's input | A + reliability | 🟡 intent step: outage, timeout and budget fallbacks keep the text (`extractIntent.test.ts`) |

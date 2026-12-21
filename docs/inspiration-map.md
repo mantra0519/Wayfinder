@@ -22,5 +22,5 @@ are kept general: no employer code, internal names or customer details are used 
 | Budgets on every model call: per call, per request, per day | Enterprise AI assistant work: agentic search with per-step budgets | `packages/ai/src/model/budget.ts` |
 | Strict, typed model output validated in code, with one repair | Travel Planner: strict JSON-schema output into Pydantic models | `packages/ai/src/intent/extractIntent.ts` |
 | Durable, ordered processing that survives restarts | Enterprise AI assistant work: transactional PostgreSQL queue with crash recovery | Trip proposals and confirmations |
-| LLM as translator, solver as planner; relaxations when infeasible | Hao et al., NAACL 2025 | `packages/domain` (planned) |
+| LLM as translator, solver as planner; relaxations when infeasible | Hao et al., NAACL 2025 (exact search instead of their SMT solver, since trips have at most 5 stops) | `packages/domain/src/solver/solve.ts` |
 | Plan-then-execute against indirect prompt injection | Beurer-Kellner et al., 2025 | `packages/ai` (planned) |
