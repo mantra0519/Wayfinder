@@ -12,8 +12,8 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | Geocoding and place resolution through a provider; never fabricate | `packages/maps` | 🟡 | Google Places adapter with validated responses: `maps/test/googleMapsProvider.test.ts`; strict intent schema: `intent.test.ts` |
 | Route, map, distance, ETA, multi-stop | `packages/maps`, `apps/web` | 🟡 | Routes API adapter with legs and decoded geometry, up to 10 stops: `googleMapsProvider.test.ts` (map display not started) |
 | Live location, off-route detection, recalculation | `packages/domain/offRoute.ts` | 🟡 | `domain/test/offRoute.test.ts` (3 consecutive fixes, accuracy-aware) |
-| Trip history with view and delete | `apps/api`, `packages/db` | 🟡 | Schema: `trip`, `trip_stop` with cascade delete |
-| Node.js + Express + PostgreSQL + REST | `apps/api`, `packages/db` | 🟡 | `apps/api/test/app.test.ts` |
+| Trip history with view and delete | `apps/api`, `packages/db` | 🟡 | `GET /trips`, `GET /trips/:id`, `DELETE /trips/:id` (hard delete, cascade): `api/test/trips.test.ts`; same store behaviour in memory and PostgreSQL: `db/test/storeContract.ts`. UI not started |
+| Node.js + Express + PostgreSQL + REST | `apps/api`, `packages/db` | ✅ | Express 5 routes over a `TripStore` port; PostgreSQL store tested against a real database as the least-privilege login: `db/test/pgStore.integration.test.ts`; API flow: `api/test/trips.test.ts` |
 | AI timeout (10 s) falls back to manual entry | `apps/api/config.ts`, `packages/ai` | 🟡 | `AI_TIMEOUT_MS` default 10 000: `config.test.ts`; 10 s across all attempts, call aborted, fallback keeps the user's text: `extractIntent.test.ts` (UI side not started) |
 
 ## Advanced capabilities (section 3)
@@ -37,21 +37,21 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 |---|---|---|---|
 | Orchestration and privileged tools server-side only | `apps/api`, `packages/ai` | 🟡 | By design (ADR 0004, 0009); only read-only tools exist, saving needs confirmation |
 | Documented schema: users/sessions, trips, stops, preferences, evaluation events | `packages/db/migrations/0001_schema.sql` | ✅ | `db/test/migrations.test.ts` |
-| REST endpoints with examples and validation; auth assumptions documented | `apps/api` | 🟡 | Consistent error body with request ID: `app.test.ts` |
+| REST endpoints with examples and validation; auth assumptions documented | `apps/api`, `README.md` | ✅ | Endpoints, Zod request contracts (`contracts/src/api.ts`), 400 / 401 / 404 / 409 / 422 / 429 cases: `trips.test.ts`; demo bearer-token auth documented (ADR 0010). Endpoint table and curl examples in the README |
 | Model adapter, prompt versions, structured output validation, tool registry, timeout policy | `packages/ai` | 🟡 | `ModelClient` port, Groq/OpenAI-compatible and fake adapters: `openAiCompatibleClient.test.ts`; pinned prompt versions: `promptRegistry.test.ts`, `extractIntent.test.ts`; strict schema from the contract: `strictSchema.test.ts`; timeout: `extractIntent.test.ts`; tool registry with allow-lists and argument schemas: `toolRegistry.test.ts`, `choosePlacesAndTools.test.ts` |
 | Provider-specific mapping logic behind an adapter | `packages/maps` | ✅ | `MapsProvider` port; Google, fixture and resilient implementations (ADR 0002, 0006) |
-| Idempotent trip mutations | `idempotency_key` table | 🟡 schema only | |
-| Bounded retries, graceful degradation, rate limiting, useful errors | `packages/resilience`, `apps/api` | 🟡 | Timeout, bounded retry, circuit breaker: `resilience/test/policies.test.ts`; failed-tool recovery: `maps/test/fixtureAndResilience.test.ts`; error handler: `app.test.ts` |
-| Minimal location data, retention, secrets, deletion | `packages/observability`, `packages/db` | 🟡 | Coordinates coarsened in logs: `redact.test.ts`; fail-fast secrets: `config.test.ts` |
-| Least-privilege database access | `0002_roles_and_row_security.sql` | ✅ | `db/test/rowSecurity.integration.test.ts` |
-| Unit, integration and end-to-end tests | all | 🟡 | 177 tests (173 unit, 4 database integration) |
+| Idempotent trip mutations | `routes/proposals.ts`, `pgStore.ts` | ✅ | Replay, key reused for a different request, two confirms at once make one trip, failed confirm frees the key: `storeContract.ts` (memory and PostgreSQL), `trips.test.ts` (ADR 0010) |
+| Bounded retries, graceful degradation, rate limiting, useful errors | `packages/resilience`, `apps/api` | 🟡 | Timeout, bounded retry, circuit breaker: `resilience/test/policies.test.ts`; failed-tool recovery: `maps/test/fixtureAndResilience.test.ts`; error handler: `app.test.ts`; per-user planning rate limit with Retry-After: `trips.test.ts` |
+| Minimal location data, retention, secrets, deletion | `packages/observability`, `packages/db` | 🟡 | Coordinates coarsened in logs: `redact.test.ts`; fail-fast secrets: `config.test.ts`; saved trip start rounded to about 100 m, stored proposals keep no route line, hard delete: `storeContract.ts` |
+| Least-privilege database access | `0002_roles_and_row_security.sql`, `0003_session_lookup.sql` | ✅ | `db/test/rowSecurity.integration.test.ts`; every store query runs in `withUser()` under row security, token lookup through one narrow `security definer` function: `pgStore.integration.test.ts` |
+| Unit, integration and end-to-end tests | all | 🟡 | 210 tests (195 unit and API, 15 database integration, run against Docker PostgreSQL on 2026-12-21) |
 
 ## Acceptance scenarios (section 5)
 
 | Scenario | Capability | Status |
 |---|---|---|
-| Ambiguous request asks, does not guess | A | 🟡 "the mall" returns a question with both malls as options, and the chosen one is planned (`planTrip.test.ts`); not yet behind the API or UI |
-| Constraint conflict explained with alternatives | A + B | 🟡 solver side: "No plan meets every requirement" plus options such as "skip Coffee shop" or "arrive by 4:30 PM instead of 4:25 PM" (`solverExplain.test.ts`); from a request: conflict with options, then the chosen option gives a plan that meets the deadline (`planTrip.test.ts`); not yet behind the API or UI |
+| Ambiguous request asks, does not guess | A | 🟡 "the mall" returns a question with both malls as options, and the chosen one is planned (`planTrip.test.ts`); through the API: question, then `replan` with the chosen mall, no second model call (`trips.test.ts`). UI not started |
+| Constraint conflict explained with alternatives | A + B | 🟡 solver side: "No plan meets every requirement" plus options such as "skip Coffee shop" or "arrive by 4:30 PM instead of 4:25 PM" (`solverExplain.test.ts`); from a request: conflict with options, then the chosen option gives a plan that meets the deadline (`planTrip.test.ts`, and through the API in `trips.test.ts`). UI not started |
 | Mid-trip change keeps the deadline | A + B | ⬜ |
 | Untrusted place content is not followed | J | 🟡 a listing with "Ignore previous instructions" changes no tool call and is never shown (`planTrip.test.ts`); descriptions left out of `PlaceSummary` |
 | Provider or model outage keeps the user's input | A + reliability | 🟡 intent step: outage, timeout and budget fallbacks keep the text (`extractIntent.test.ts`); maps outage keeps the intent, failed matrix recovered, transient failure retried (`planTrip.test.ts`) |

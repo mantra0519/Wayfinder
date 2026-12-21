@@ -10,26 +10,27 @@ text into a typed intent and proposes tool calls. Deterministic code validates e
 every tool, does every calculation and owns every write. The model never invents a place, a
 coordinate, a travel time or a traffic condition.
 
-> Status: in progress (Day 1 of 5). See [docs/requirements-traceability.md](docs/requirements-traceability.md)
+> Status: in progress (Day 3 of 5): backend built and tested, web app not started. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
 > for what is done, with the test that proves each item.
 
 ## Repository layout
 
 ```
 apps/
-  api/            Express 5 REST API: composition root, routes, middleware
+  api/            Express 5 REST API: composition root, routes, auth, rate limits, idempotent confirm
 packages/
   contracts/      Zod schemas shared by the API, the web app and the model's structured output
   domain/         Pure planning logic with no I/O (geometry, off-route detection, solver)
   observability/  Request context, redaction of secrets and location, structured logs
-  db/             SQL migrations, database roles and row-level security
+  db/             SQL migrations, roles, row-level security, TripStore (PostgreSQL and in-memory)
   resilience/     Timeouts, bounded retries with backoff, circuit breaker
   maps/           MapsProvider port: Google adapter, synthetic fixture adapter, resilience decorator
+  ai/             Model port and adapters, budget guard, versioned prompts, intent extraction,
+                  tool registry and the plan-then-execute orchestrator
 docs/             Plan, ADRs, requirements traceability, references
 ```
 
-Planned next: `packages/ai` (model adapters,
-prompt registry, tool registry, orchestrator), `apps/web` (React + MapLibre), `evals/`.
+Planned next: `apps/web` (React + MapLibre), `evals/`.
 
 ## Running it
 
@@ -43,12 +44,51 @@ DATABASE_OWNER_URL=postgres://navigator_owner:owner-dev-only@localhost:5432/navi
 npm run dev:api                 # http://localhost:4000/api/v1/health
 npm run check                   # typecheck + tests
 npm run smoke:google            # one real Places + Routes call with your key from .env
+npm run smoke:groq              # one real intent extraction with your Groq key (1 to 2 model calls)
 ```
+
+To run the API with no database at all: `STORE=memory`. The defaults are the simulated St.
+John's places (`MAPS_PROVIDER=fixture`) and the fake model (`MODEL_PROVIDER=fake`), which answers
+every request with the manual-entry fallback; set `MODEL_PROVIDER=groq` for real requests.
 
 On Windows PowerShell, set the variable first: `$env:DATABASE_OWNER_URL="postgres://..."; npm run db:migrate`.
 
 The database integration tests run when `TEST_DATABASE_OWNER_URL` and `TEST_DATABASE_APP_URL` are
 set, and are skipped otherwise.
+
+## API
+
+All under `/api/v1`. Request bodies are checked by the Zod schemas in
+`packages/contracts/src/api.ts`. Errors share one shape:
+`{ "error": { "code", "message", "requestId", "details?" } }`.
+
+| Method and path | What it does | Auth |
+|---|---|---|
+| `GET /health` | Database check and which providers and store are in use | none |
+| `POST /sessions` | Demo sign-in: `{ "displayName" }` gives a bearer token (off in production) | none |
+| `POST /plans` | `{ "text", "origin", "timeZone" }`: one model call, then planning in code | bearer |
+| `POST /plans/replan` | `{ "intent", "origin", "timeZone", "destinationPlaceId?", "option?" }`: answer a question or pick a conflict option, no model call | bearer |
+| `GET /proposals/:id` | A stored proposal (pending for 30 minutes) | bearer |
+| `POST /proposals/:id/confirm` | Save the trip. Needs an `Idempotency-Key` header; a retry gets the same trip | bearer |
+| `GET /trips`, `GET /trips/:id`, `DELETE /trips/:id` | Trip history: list, view, delete for good | bearer |
+
+Every planning answer is a `PlanOutcome` with a `kind`: `proposal`, `clarify` (with place
+options), `conflict` (explanation plus options), or `fallback` (the user's text is kept for manual
+entry). It also carries the tool trace and the request's model usage.
+
+```bash
+TOKEN=$(curl -s -X POST localhost:4000/api/v1/sessions -H 'content-type: application/json' \
+  -d '{"displayName":"Demo"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
+curl -s -X POST localhost:4000/api/v1/plans -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"text":"Take me to the mall, gas first","origin":{"lat":47.565,"lng":-52.71},"timeZone":"America/St_Johns"}'
+curl -s -X POST localhost:4000/api/v1/proposals/<proposalId>/confirm -H "authorization: Bearer $TOKEN" \
+  -H 'Idempotency-Key: confirm-0001' -H 'content-type: application/json' -d '{}'
+```
+
+Auth is a demo assumption: a random token per sign-in, stored only as a hash, with every query run
+under PostgreSQL row-level security for that user. A real deployment would use an OIDC provider
+(ADR 0010).
 
 ## Documentation
 

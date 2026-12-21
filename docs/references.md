@@ -36,7 +36,9 @@ before the related module is built).
 | [Documenting architecture decisions (Nygard)](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) | ADR format in `docs/adr/` | planned |
 | [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/) | Prompt-injection and excessive-agency controls | planned |
 | [Spotlighting against indirect prompt injection (Hines et al., 2024)](https://arxiv.org/abs/2403.14720) | Marking untrusted text before it reaches the model: the idea behind the `untrusted()` tag wrapper in the prompt registry (paper not yet re-read in full) | used |
-| [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Idempotency-Key design for trip mutations | planned |
+| [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Idempotency-Key design for trip mutations | planned (not re-read; the IETF draft below was used instead) |
+| [IETF draft: The Idempotency-Key HTTP Header Field (draft-ietf-httpapi-idempotency-key-header-09, 2026-11-21)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) (checked 2026-12-21) | Missing key 400, key reused with a different payload 422, concurrent duplicate 409; the confirm route follows the first two (ADR 0010) | used |
+| [PostgreSQL: CREATE FUNCTION, "Writing SECURITY DEFINER Functions Safely"](https://www.postgresql.org/docs/current/sql-createfunction.html) (checked 2026-12-21) | Set `search_path` with `pg_temp` last; revoke `execute` from public in the same transaction: `0003_session_lookup.sql` | used |
 | [PostgreSQL row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) | Per-user isolation in the database | planned |
 | [Reciprocal rank fusion (Cormack et al., 2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) | Hybrid retrieval for capability H | planned |
 | [The Twelve-Factor App: config](https://12factor.net/config) | Secrets and config from the environment | planned |
