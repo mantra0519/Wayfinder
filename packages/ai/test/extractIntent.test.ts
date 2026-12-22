@@ -5,6 +5,8 @@ import {
   extractIntent,
   FakeModelClient,
   INTENT_EXTRACTION_V1,
+  INTENT_EXTRACTION_V2,
+  INTENT_EXTRACTION_VERSIONS,
   PromptRegistry,
   type ModelClient,
 } from "../src/index.ts";
@@ -130,5 +132,14 @@ describe("intent.extract prompt", () => {
   it("is pinned: changing the text without bumping the version fails this test", () => {
     expect(prompt.ref).toBe("intent.extract@1");
     expect(prompt.fingerprint).toBe("dd3994a09403e969");
+    const v2 = new PromptRegistry().register(INTENT_EXTRACTION_V2);
+    expect(v2.ref).toBe("intent.extract@2");
+    expect(v2.fingerprint).toBe("14035e53dc4244bd");
+  });
+
+  it("lists every version oldest first, and v2 keeps v1's user message so only the rules differ", () => {
+    expect(INTENT_EXTRACTION_VERSIONS.map((p) => p.version)).toEqual([1, 2]);
+    const input = { text: "Take me home", localNow: "2026-12-21T11:30:00-03:30", timeZone: "America/St_Johns" };
+    expect(INTENT_EXTRACTION_V2.user(input)).toBe(INTENT_EXTRACTION_V1.user(input));
   });
 });
