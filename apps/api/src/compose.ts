@@ -58,7 +58,7 @@ function mapsProvider(config: Config, logger: Logger): MapsProvider {
     ...DEFAULT_MAPS_RESILIENCE,
     retry: { ...DEFAULT_MAPS_RESILIENCE.retry, maxAttempts: 1 },
     onAttemptFailed: (operation, report) =>
-      logger.warn({ operation, attempt: report.attempt, willRetry: report.willRetry }, "maps call failed"),
+      logger.warn({ operation, attempt: report.attempt, willRetry: report.willRetry, reason: report.error instanceof Error ? report.error.message : "unknown" }, "maps call failed"),
   });
 }
 
