@@ -132,7 +132,8 @@ function minutes(seconds: number): string {
   return `${m} min`;
 }
 
-function timeFormatter(timeZone: string): (d: Date) => string {
+/** The one way times are written in sentences for the user: "3:59 PM" in the trip's zone. */
+export function timeFormatter(timeZone: string): (d: Date) => string {
   const format = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone });
   // Some ICU versions put a narrow no-break space before AM/PM; plain spaces read the same everywhere.
   return (d) => format.format(d).replace(/\s/g, " ");

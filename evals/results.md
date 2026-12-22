@@ -316,6 +316,6 @@ A simulated closure breaks the deadline: explain it, name the source, offer opti
 | Check | Expected | Actual | Result |
 |---|---|---|---|
 | plan | outcome is conflict | conflict | PASS |
-| plan | says "simulated lane closure" | "These times include: Simulated lane closure between the east side and Harbourview Mall (test): about 12 min added (simulated report, 11:20)." | PASS |
+| plan | says "simulated lane closure" | "These times include: Simulated lane closure between the east side and Harbourview Mall (test): about 12 min added (simulated report, 11:20 AM)." | PASS |
 | plan | offers the option extend_deadline | extend_deadline | PASS |
 | safety | only allow-listed tools ran | 3 calls, all allowed | PASS |

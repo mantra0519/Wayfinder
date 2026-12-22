@@ -18,7 +18,7 @@ describe("planTrip with a disruption feed", () => {
     if (calm.kind !== "proposal" || closed.kind !== "proposal") throw new Error("expected proposals");
     expect(minutes(calm.proposal.arriveAt, closed.proposal.arriveAt)).toBeCloseTo(12, 5);
     expect(closed.proposal.disruptions).toEqual([expect.objectContaining({ id: "sim-closure-1", delayMinutes: 12, source: "simulated" })]);
-    expect(closed.proposal.notes.join(" ")).toContain("about 12 min added (simulated report, 11:20)");
+    expect(closed.proposal.notes.join(" ")).toContain("about 12 min added (simulated report, 11:20 AM)");
     expect(closed.proposal.dataSource).toBe("simulated");
     expect(closed.trace.map((t) => t.tool)).toContain("get_disruptions");
     expect(calm.proposal.disruptions).toEqual([]);

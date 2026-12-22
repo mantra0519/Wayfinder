@@ -25,7 +25,7 @@ The brief requires simulated data to be labelled as such.
    whose explanation names the closure.
 3. **The proposal shows what was counted:** the disruptions on the legs actually driven, each with
    its delay, report time and source, and a note such as "about 12 min added (simulated report,
-   11:20)". If the feed fails, the plan is still made and says no disruptions were counted.
+   11:20 AM)". If the feed fails, the plan is still made and says no disruptions were counted.
 4. **An arrival range, not a single promise** (`arrivalRange`, pure): driving 10% faster to 25%
    slower, stops up to 20% longer, reported delays between half and one and a half times their
    estimate. These are fixed, documented assumptions (`method: "fixed_assumptions"`), not a learned

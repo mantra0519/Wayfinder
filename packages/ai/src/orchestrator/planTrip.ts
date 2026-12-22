@@ -18,6 +18,7 @@ import {
   constraintsFromIntent,
   legKey,
   explainResult,
+  timeFormatter,
   haversineMeters,
   solve,
   type PlanProblem,
@@ -79,6 +80,7 @@ async function planWithIntent(intent: TripIntent, ctx: PlanTripContext, deps: Pl
   if (deps.disruptions) registry.registerAll(disruptionTools(deps.disruptions));
   const trace = () => registry.trace.map((entry) => ({ ...entry }));
   const time = (d: Date) => localIsoWithOffset(d, ctx.timeZone);
+  const spoken = timeFormatter(ctx.timeZone);
   const notes: string[] = [...used];
 
   const blocking = intent.clarifications.filter((c) => BLOCKING_FIELDS.has(c.field));
@@ -276,7 +278,7 @@ async function planWithIntent(intent: TripIntent, ctx: PlanTripContext, deps: Pl
       return {
         kind: "conflict",
         intent,
-        explanation: [...explanation, ...counted.map((d) => `These times include: ${disruptionNote(d, time)}`)],
+        explanation: [...explanation, ...counted.map((d) => `These times include: ${disruptionNote(d, spoken)}`)],
         options: result.relaxations.map((r) => ({
           changes: r.changes.map((c) => toChoice(c, time)),
           arriveAt: time(r.plan.arriveAt),
@@ -313,11 +315,13 @@ async function planWithIntent(intent: TripIntent, ctx: PlanTripContext, deps: Pl
       }
     }
     const used = disruptions.filter((d) => onRoute.has(d.id));
-    for (const d of used) notes.push(disruptionNote(d, time));
+    for (const d of used) notes.push(disruptionNote(d, spoken));
     const range = arrivalRange(ctx.now, { driveSeconds: plan.driveSeconds, visitSeconds: plan.totalSeconds - plan.driveSeconds, reportedDelaySeconds });
     const planDeadline = constraints.deadline;
-    if (planDeadline && range.latest > planDeadline.at && range.earliest <= planDeadline.at) {
-      notes.push(`You could arrive as late as ${time(range.latest).slice(11, 16)} if the roads are slower than expected, after your ${time(planDeadline.at).slice(11, 16)} deadline.`);
+    // Compared by the minute, as shown: "as late as 4:03, after your 4:03 deadline" would make no sense.
+    const minute = (d: Date) => Math.floor(d.getTime() / 60_000);
+    if (planDeadline && minute(range.latest) > minute(planDeadline.at) && range.earliest <= planDeadline.at) {
+      notes.push(`You could arrive as late as ${spoken(range.latest)} if the roads are slower than expected, after your ${spoken(planDeadline.at)} deadline.`);
     }
 
     const sources: DataSource[] = [destination.source, ...chosen.map((p) => p.source), ...used.map((d) => d.source)];
@@ -378,7 +382,7 @@ function toChoice(change: RelaxationChange, time: (d: Date) => string): Relaxati
 /** One line for the user: what, how much later, and where the report comes from. */
 function disruptionNote(d: Disruption, time: (date: Date) => string): string {
   const from = d.source === "simulated" ? "simulated report" : "reported";
-  return `${d.title}: about ${d.delayMinutes} min added (${from}, ${time(new Date(d.reportedAt)).slice(11, 16)}).`;
+  return `${d.title}: about ${d.delayMinutes} min added (${from}, ${time(new Date(d.reportedAt))}).`;
 }
 
 function stopIndex(id: string): number {
