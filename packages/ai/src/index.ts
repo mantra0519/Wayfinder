@@ -12,3 +12,5 @@ export * from "./orchestrator/handleTurn.ts";
 export * from "./orchestrator/planTrip.ts";
 export * from "./tools/mapsTools.ts";
 export * from "./tools/registry.ts";
+export * from "./orchestrator/preferences.ts";
+export * from "./orchestrator/tripChange.ts";

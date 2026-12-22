@@ -49,13 +49,14 @@ describe("filterStopCandidates", () => {
     expect(kept.candidates.map((p) => p.providerPlaceId)).toEqual(["synthetic:promo-cafe", "synthetic:quiet-cup"]);
   });
 
-  it("puts places that meet a prefer attribute first without dropping the others", () => {
+  it("keeps only the places that meet a prefer attribute, so the route step cannot pick a weaker one", () => {
     const kept = filterStopCandidates(stop([{ name: "accessible_parking", strength: "prefer" }]), cafes);
-    expect(kept.candidates.map((p) => p.providerPlaceId)).toEqual([
-      "synthetic:promo-cafe",
-      "synthetic:quiet-cup",
-      "synthetic:busy-bean",
-    ]);
+    expect(kept.candidates.map((p) => p.providerPlaceId)).toEqual(["synthetic:promo-cafe", "synthetic:quiet-cup"]);
+  });
+
+  it("keeps every place when none meets a prefer attribute", () => {
+    const none = cafes.map((p) => ({ ...p, accessibleParking: false }));
+    expect(filterStopCandidates(stop([{ name: "accessible_parking", strength: "prefer" }]), none).candidates).toHaveLength(cafes.length);
   });
 
   it("lists attributes the data cannot confirm instead of pretending", () => {

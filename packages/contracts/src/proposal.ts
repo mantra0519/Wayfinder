@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ProposalDisruption } from "./disruption.ts";
 import { DataSource, LatLng } from "./geo.ts";
 import { Clarification, Strength, TripIntent } from "./intent.ts";
 import { Route } from "./route.ts";
@@ -40,6 +41,10 @@ export const PlanProposal = z.object({
   route: Route.nullable(),
   explanation: z.array(z.string()),
   notes: z.array(z.string()),
+  /** Reported disruptions on the planned route, already counted in the times above. */
+  disruptions: z.array(ProposalDisruption).max(10).default([]),
+  /** A rough range around arriveAt from fixed assumptions, not learned data (labelled as an estimate). */
+  arrivalRange: z.object({ earliest: IsoTime, latest: IsoTime, method: z.literal("fixed_assumptions") }).nullable().default(null),
   dataSource: DataSource,
 });
 export type PlanProposal = z.infer<typeof PlanProposal>;

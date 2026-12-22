@@ -2,35 +2,42 @@ import type {
   ClarificationRequest,
   ConflictOption,
   DataSource,
+  Disruption,
   LatLng,
   Place,
   PlanOutcome,
+  Preference,
   PlanProposal,
   RelaxationChoice,
   Route,
   TripIntent,
 } from "@wayfinder/contracts";
 import {
+  applyDisruptions,
+  arrivalRange,
   constraintsFromIntent,
+  legKey,
   explainResult,
   haversineMeters,
   solve,
   type PlanProblem,
   type RelaxationChange,
 } from "@wayfinder/domain";
-import type { RouteMatrix } from "@wayfinder/maps";
-import type { MapsProvider } from "@wayfinder/maps";
+import type { DisruptionFeed, MapsProvider, RouteMatrix } from "@wayfinder/maps";
 import { DependencyError } from "@wayfinder/resilience";
 import { localIsoWithOffset } from "../intent/localTime.ts";
-import { DEFAULT_ALLOW_LIST, mapsTools, TOOL_NAMES, type StopDuration } from "../tools/mapsTools.ts";
+import { DEFAULT_ALLOW_LIST, disruptionTools, mapsTools, TOOL_NAMES, type StopDuration } from "../tools/mapsTools.ts";
 import { ToolRegistry, type ToolRegistryOptions } from "../tools/registry.ts";
 import { chooseDestination, filterStopCandidates, toOption, toSummary } from "./choosePlaces.ts";
+import { applyPreferences } from "./preferences.ts";
 
 export interface PlanTripContext {
   /** The device position. Comes from the browser, never from the model. */
   origin: LatLng;
   now: Date;
   timeZone: string;
+  /** Preferences the user saved on purpose. Applied in code; the user's words in the request win. */
+  preferences?: readonly Preference[];
   /** Answers to earlier questions, such as which mall. */
   choices?: { destinationPlaceId?: string };
   signal?: AbortSignal;
@@ -38,6 +45,8 @@ export interface PlanTripContext {
 
 export interface PlanTripDeps {
   maps: MapsProvider;
+  /** Reported road problems. Without one, no disruptions are checked (and none are claimed). */
+  disruptions?: DisruptionFeed;
   registry?: Partial<Omit<ToolRegistryOptions, "allowList">>;
 }
 
@@ -56,12 +65,21 @@ export const MAPS_UNAVAILABLE_MESSAGE =
  * Tool results fill in data (places, times) but never decide which tool runs next, so text inside
  * a place listing cannot steer the plan. No model is called here.
  */
-export async function planTrip(intent: TripIntent, ctx: PlanTripContext, deps: PlanTripDeps): Promise<PlanOutcome> {
+export async function planTrip(request: TripIntent, ctx: PlanTripContext, deps: PlanTripDeps): Promise<PlanOutcome> {
+  // Saved preferences shape this plan only. The outcome keeps the user's own request, so a
+  // deleted preference stops applying on the next plan and is never written into a trip's intent.
+  const { intent, used } = applyPreferences(request, ctx.preferences ?? []);
+  const outcome = await planWithIntent(intent, ctx, deps, used);
+  return outcome.kind === "fallback" ? { ...outcome, intent: outcome.intent ? request : null } : { ...outcome, intent: request };
+}
+
+async function planWithIntent(intent: TripIntent, ctx: PlanTripContext, deps: PlanTripDeps, used: string[]): Promise<PlanOutcome> {
   const registry = new ToolRegistry({ ...deps.registry, allowList: DEFAULT_ALLOW_LIST });
   registry.registerAll(mapsTools(deps.maps));
+  if (deps.disruptions) registry.registerAll(disruptionTools(deps.disruptions));
   const trace = () => registry.trace.map((entry) => ({ ...entry }));
   const time = (d: Date) => localIsoWithOffset(d, ctx.timeZone);
-  const notes: string[] = [];
+  const notes: string[] = [...used];
 
   const blocking = intent.clarifications.filter((c) => BLOCKING_FIELDS.has(c.field));
   if (blocking.length > 0) {
@@ -183,12 +201,36 @@ export async function planTrip(intent: TripIntent, ctx: PlanTripContext, deps: P
       notes.push("Could not compare stop orders because the travel-time service failed, so the stops are in the order you gave.");
     }
 
+    // Step 4b: reported disruptions near the trip, added to the travel times before solving so
+    // the deadline check and the choice of stops already count them.
+    let disruptions: Disruption[] = [];
+    if (deps.disruptions) {
+      try {
+        disruptions = await registry.call<Disruption[]>(
+          "route",
+          TOOL_NAMES.getDisruptions,
+          { points, at: ctx.now.toISOString(), radiusMeters: Math.min(50_000, Math.round(haversineMeters(ctx.origin, destination.location)) + 2_000) },
+          ctx.signal,
+        );
+      } catch (error) {
+        if (!(error instanceof DependencyError)) throw error;
+        notes.push("Could not check for road disruptions, so none are counted in these times.");
+      }
+    }
+    const effects = disruptions.map((d) => ({ id: d.id, location: d.location, radiusMeters: d.radiusMeters, delaySeconds: d.delayMinutes * 60 }));
+    let hits = new Map<string, string[]>();
+    /** For each solver node (start, stops, destination), its index in the points the delays were computed on. */
+    let nodePoints: number[];
+
     let chosen: Place[];
     let durations: (number | null)[][];
     let route: Route | null = null;
     const constraints = { ...mapping.constraints };
     if (matrix) {
-      const lookup = matrixLookup(matrix);
+      const raw = matrixLookup(matrix);
+      const delayed = applyDisruptions(points.map((_, from) => points.map((_, to) => (from === to ? 0 : raw(from, to)))), points, effects);
+      hits = delayed.hits;
+      const lookup = (from: number, to: number) => delayed.durations[from]?.[to] ?? null;
       const destinationIndex = points.length - 1;
       let offset = 1;
       const chosenIndexes = candidatesPerStop.map((candidates) => {
@@ -198,6 +240,7 @@ export async function planTrip(intent: TripIntent, ctx: PlanTripContext, deps: P
       });
       chosen = chosenIndexes.map((pointIndex) => placeAt(candidatesPerStop, pointIndex - 1));
       const nodes = [0, ...chosenIndexes, destinationIndex];
+      nodePoints = nodes;
       durations = nodes.map((from) => nodes.map((to) => (from === to ? 0 : lookup(from, to))));
     } else {
       chosen = candidatesPerStop.map((candidates) => candidates[0]!);
@@ -211,6 +254,10 @@ export async function planTrip(intent: TripIntent, ctx: PlanTripContext, deps: P
       durations = Array.from({ length: size }, (_, from) =>
         Array.from({ length: size }, (_, to) => (from === to ? 0 : to === from + 1 ? (route!.legs[from]?.durationSeconds ?? null) : null)),
       );
+      const delayed = applyDisruptions(durations, [ctx.origin, ...chosen.map((p) => p.location), destination.location], effects);
+      durations = delayed.durations;
+      hits = delayed.hits;
+      nodePoints = durations.map((_, i) => i);
       constraints.keepStopOrder = "must";
       if (constraints.maxDetourSeconds) notes.push("The detour limit could not be checked without the travel-time service.");
     }
@@ -225,10 +272,11 @@ export async function planTrip(intent: TripIntent, ctx: PlanTripContext, deps: P
     const result = solve(problem);
     const explanation = explainResult(problem, result, { timeZone: ctx.timeZone });
     if (result.status === "infeasible") {
+      const counted = disruptions.filter((d) => [...hits.values()].some((ids) => ids.includes(d.id)));
       return {
         kind: "conflict",
         intent,
-        explanation,
+        explanation: [...explanation, ...counted.map((d) => `These times include: ${disruptionNote(d, time)}`)],
         options: result.relaxations.map((r) => ({
           changes: r.changes.map((c) => toChoice(c, time)),
           arriveAt: time(r.plan.arriveAt),
@@ -254,7 +302,25 @@ export async function planTrip(intent: TripIntent, ctx: PlanTripContext, deps: P
       }
     }
 
-    const sources: DataSource[] = [destination.source, ...chosen.map((p) => p.source)];
+    // Which disruptions are on the legs actually driven, and how much they add.
+    const visitNodes = [0, ...plan.stopOrder.map((id) => stopIndex(id) + 1), chosen.length + 1];
+    let reportedDelaySeconds = 0;
+    const onRoute = new Set<string>();
+    for (let i = 0; i < visitNodes.length - 1; i++) {
+      for (const id of hits.get(legKey(nodePoints[visitNodes[i]!]!, nodePoints[visitNodes[i + 1]!]!)) ?? []) {
+        onRoute.add(id);
+        reportedDelaySeconds += effects.find((e) => e.id === id)!.delaySeconds;
+      }
+    }
+    const used = disruptions.filter((d) => onRoute.has(d.id));
+    for (const d of used) notes.push(disruptionNote(d, time));
+    const range = arrivalRange(ctx.now, { driveSeconds: plan.driveSeconds, visitSeconds: plan.totalSeconds - plan.driveSeconds, reportedDelaySeconds });
+    const planDeadline = constraints.deadline;
+    if (planDeadline && range.latest > planDeadline.at && range.earliest <= planDeadline.at) {
+      notes.push(`You could arrive as late as ${time(range.latest).slice(11, 16)} if the roads are slower than expected, after your ${time(planDeadline.at).slice(11, 16)} deadline.`);
+    }
+
+    const sources: DataSource[] = [destination.source, ...chosen.map((p) => p.source), ...used.map((d) => d.source)];
     if (matrix) sources.push(matrix.source === "simulated" ? "simulated" : "provider");
     if (route) sources.push(route.source);
     const deadline = constraints.deadline;
@@ -279,6 +345,8 @@ export async function planTrip(intent: TripIntent, ctx: PlanTripContext, deps: P
       route,
       explanation,
       notes,
+      disruptions: used.map((d) => ({ id: d.id, kind: d.kind, title: d.title, delayMinutes: d.delayMinutes, reportedAt: d.reportedAt, source: d.source })),
+      arrivalRange: { earliest: time(range.earliest), latest: time(range.latest), method: "fixed_assumptions" },
       dataSource: sources.includes("simulated") ? "simulated" : "provider",
     };
     return { kind: "proposal", intent, proposal, trace: trace() };
@@ -305,6 +373,12 @@ function toChoice(change: RelaxationChange, time: (d: Date) => string): Relaxati
     case "raise_detour_cap":
       return { kind: "raise_detour_cap", toMinutes: Math.ceil(change.toSeconds / 60) };
   }
+}
+
+/** One line for the user: what, how much later, and where the report comes from. */
+function disruptionNote(d: Disruption, time: (date: Date) => string): string {
+  const from = d.source === "simulated" ? "simulated report" : "reported";
+  return `${d.title}: about ${d.delayMinutes} min added (${from}, ${time(new Date(d.reportedAt)).slice(11, 16)}).`;
 }
 
 function stopIndex(id: string): number {

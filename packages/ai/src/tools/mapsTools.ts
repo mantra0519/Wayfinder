@@ -1,5 +1,5 @@
-import { LatLng, StopCategory, type Place, type Route } from "@wayfinder/contracts";
-import { MAX_INTERMEDIATE_STOPS, MAX_MATRIX_ELEMENTS, type MapsProvider, type RouteMatrix } from "@wayfinder/maps";
+import { LatLng, StopCategory, type Disruption, type Place, type Route } from "@wayfinder/contracts";
+import { MAX_INTERMEDIATE_STOPS, MAX_MATRIX_ELEMENTS, type DisruptionFeed, type MapsProvider, type RouteMatrix } from "@wayfinder/maps";
 import { z } from "zod";
 import type { ToolDefinition } from "./registry.ts";
 
@@ -9,12 +9,13 @@ export const TOOL_NAMES = {
   estimateStopDuration: "estimate_stop_duration",
   computeRouteMatrix: "compute_route_matrix",
   computeRoute: "compute_route",
+  getDisruptions: "get_disruptions",
 } as const;
 
 /** Read-only tools only. Saving a trip is not a tool here: it needs the user's confirmation (API). */
 export const DEFAULT_ALLOW_LIST = {
   resolve_places: [TOOL_NAMES.geocodePlace, TOOL_NAMES.searchNearbyPlaces, TOOL_NAMES.estimateStopDuration],
-  route: [TOOL_NAMES.computeRouteMatrix, TOOL_NAMES.computeRoute],
+  route: [TOOL_NAMES.computeRouteMatrix, TOOL_NAMES.computeRoute, TOOL_NAMES.getDisruptions],
 } as const;
 
 const Text = z.string().trim().min(1).max(200);
@@ -53,6 +54,12 @@ export const ComputeRouteArgs = z.strictObject({
   avoid: z
     .strictObject({ tolls: z.boolean().default(false), highways: z.boolean().default(false), ferries: z.boolean().default(false) })
     .default({ tolls: false, highways: false, ferries: false }),
+});
+
+export const GetDisruptionsArgs = z.strictObject({
+  points: z.array(LatLng).min(1).max(MAX_MATRIX_ELEMENTS),
+  at: z.iso.datetime(),
+  radiusMeters: z.number().int().min(0).max(50_000),
 });
 
 /** Minutes spent at a stop when the user did not say. A documented guess, labelled as a default. */
@@ -125,4 +132,14 @@ export function mapsTools(maps: MapsProvider) {
   };
 
   return [geocodePlace, searchNearbyPlaces, estimateStopDuration, computeRouteMatrix, computeRoute] as const;
+}
+
+export function disruptionTools(feed: DisruptionFeed) {
+  const getDisruptions: ToolDefinition<z.output<typeof GetDisruptionsArgs>, Disruption[]> = {
+    name: TOOL_NAMES.getDisruptions,
+    description: "Reported road problems (closures, collisions, roadwork) active at a time near the given points.",
+    args: GetDisruptionsArgs,
+    run: (a, signal) => feed.disruptionsNear(a.points, new Date(a.at), a.radiusMeters, signal),
+  };
+  return [getDisruptions] as const;
 }

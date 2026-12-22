@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LatLng } from "./geo.ts";
-import { TripIntent } from "./intent.ts";
+import { RequestedStop, TripIntent } from "./intent.ts";
 import { RelaxationChoice } from "./proposal.ts";
 
 /** An IANA zone name the runtime knows, such as America/St_Johns. */
@@ -39,6 +39,27 @@ export const ReplanRequest = z.strictObject({
   option: RelaxationChoice.optional(),
 });
 export type ReplanRequest = z.infer<typeof ReplanRequest>;
+
+/** A change to a saved trip while on the way. Positions are the trip's stop positions (1 = first stop). */
+export const TripChange = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("add_stop"), stop: RequestedStop }),
+  z.strictObject({ kind: z.literal("drop_stop"), position: z.number().int().min(1).max(5) }),
+  /** Nothing to change, but plan again from here (running late, a missed turn). */
+  z.strictObject({ kind: z.literal("from_here") }),
+]);
+export type TripChange = z.infer<typeof TripChange>;
+
+export const TripReplanRequest = z.strictObject({
+  /** The trip version the client is looking at. A stale one is refused, so no change is lost. */
+  baseVersion: z.number().int().min(1),
+  origin: LatLng,
+  timeZone: TimeZone,
+  /** How many stops of the saved trip are already done, in the saved order. */
+  visitedStops: z.number().int().min(0).max(5).default(0),
+  change: TripChange,
+  option: RelaxationChoice.optional(),
+});
+export type TripReplanRequest = z.infer<typeof TripReplanRequest>;
 
 export const ConfirmProposalRequest = z.strictObject({
   title: z.string().trim().min(1).max(120).optional(),

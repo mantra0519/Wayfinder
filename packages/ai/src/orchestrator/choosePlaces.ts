@@ -75,9 +75,13 @@ export function filterStopCandidates(stop: RequestedStop, places: Place[]): Stop
   }
   const preferred = stop.attributes.filter((a) => a.strength === "prefer" && CHECKABLE[a.name]);
   const score = (p: Place) => preferred.filter((a) => CHECKABLE[a.name]!(p) === true).length;
-  const ranked = kept
-    .map((place, index) => ({ place, index, score: score(place) }))
-    .sort((a, b) => b.score - a.score || a.index - b.index)
+  // The route step later picks the candidate with the least detour, so a preferred attribute only
+  // counts if the weaker matches are left out here. If no place has it, every place stays.
+  const scored = kept.map((place, index) => ({ place, index, score: score(place) }));
+  const best = Math.max(0, ...scored.map((r) => r.score));
+  const ranked = scored
+    .filter((r) => r.score === best)
+    .sort((a, b) => a.index - b.index)
     .map((r) => r.place);
   return { candidates: ranked, unchecked: [...new Set(unchecked)] };
 }
