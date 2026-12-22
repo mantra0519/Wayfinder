@@ -23,7 +23,12 @@ try {
   const route = await maps.computeRoute({ origin: downtown, destination: mall.location });
   console.log(`   ${(route.distanceMeters / 1000).toFixed(1)} km, ${Math.round(route.durationSeconds / 60)} min, ${route.polyline.length} polyline points, source=${route.source}`);
 
-  console.log("OK: Google key, Places API (New) and Routes API all work.");
+  console.log("3. Travel-time matrix: the same two points (4 pairs), used to order stops");
+  const points = [downtown, mall.location];
+  const matrix = await maps.computeRouteMatrix(points, points);
+  console.log(`   ${matrix.cells.filter((c) => c.durationSeconds !== null).length} of ${matrix.cells.length} pairs have a time`);
+
+  console.log("OK: places, routes and the travel-time matrix all work with this key.");
 } catch (error) {
   const kind = (error as { kind?: string }).kind ?? "unknown";
   console.error(`FAILED (${kind}): ${(error as Error).message}`);
