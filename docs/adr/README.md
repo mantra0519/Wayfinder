@@ -16,3 +16,5 @@ Format adapted from Michael Nygard's ADRs (see `docs/references.md`).
 | [0009](0009-orchestrator-plan-then-execute.md) | Orchestrator: plan-then-execute, a tool registry with allow-lists, one model call per turn | Accepted |
 | [0010](0010-api-two-phase-confirm-and-storage.md) | API: proposals confirmed once with an Idempotency-Key; one storage port, two stores | Accepted |
 | [0011](0011-evals-recorded-replays.md) | Evals: a golden set scored in code, real model replies recorded once and replayed in CI | Accepted |
+| [0012](0012-preferences-and-mid-trip-change.md) | Saved preferences applied in code; mid-trip changes confirmed against the trip's version | Accepted |
+| [0013](0013-simulated-disruptions-and-arrival-range.md) | Simulated disruptions counted before solving; an arrival range from fixed assumptions | Accepted |

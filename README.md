@@ -10,7 +10,7 @@ text into a typed intent and proposes tool calls. Deterministic code validates e
 every tool, does every calculation and owns every write. The model never invents a place, a
 coordinate, a travel time or a traffic condition.
 
-> Status: in progress (Day 4 of 5): backend and eval suite built and tested, web app not started. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
+> Status: in progress (Day 4 of 5): backend complete (planning, preferences, mid-trip change, simulated disruptions) and eval suite built and tested, web app not started. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
 > for what is done, with the test that proves each item.
 
 ## Repository layout
@@ -61,17 +61,17 @@ set, and are skipped otherwise.
 
 ## Evaluation
 
-The golden set has 20 cases, all run against the simulated St. John's places and a fixed clock
+The golden set has 22 cases, all run against the simulated St. John's places and a fixed clock
 (ADR 0011). 14 *recorded* cases replay real `openai/gpt-oss-20b` replies recorded once from Groq,
 for each prompt version; 3 of them are *held out* (written before prompt v2 and not used to write
-it). 6 *scripted* cases fix the model reply to test what code does with it (outages, repairs,
-hostile place data). Checks are code, not a judge model. Full table, expected and actual per check:
+it). 8 *scripted* cases fix the model reply to test what code does with it (outages, repairs,
+hostile place data, a saved preference, a simulated closure). Checks are code, not a judge model. Full table, expected and actual per check:
 [evals/results.md](evals/results.md). CI regenerates it and fails if it changed unreviewed.
 
 | Prompt | Recorded cases (macro) | Held out | Checks in recorded cases (micro) | Scripted cases | Calls, cost, mean latency |
 |---|---|---|---|---|---|
-| `intent.extract@1` | 8/14 | 1/3 | 41/55 | 6/6 | 14, $0.0032, 729 ms |
-| `intent.extract@2` (used by the API) | 12/14 | 3/3 | 49/55 | 6/6 | 14, $0.0039, 655 ms |
+| `intent.extract@1` | 8/14 | 1/3 | 41/55 | 8/8 | 14, $0.0032, 729 ms |
+| `intent.extract@2` (used by the API) | 12/14 | 3/3 | 49/55 | 8/8 | 14, $0.0039, 655 ms |
 
 Still failing with v2, kept visible on purpose: "somewhere with accessible parking" next to a fuel
 stop still becomes a separate parking stop, with the deadline marked required; and "by 6" is still
@@ -92,10 +92,15 @@ All under `/api/v1`. Request bodies are checked by the Zod schemas in
 | `GET /proposals/:id` | A stored proposal (pending for 30 minutes) | bearer |
 | `POST /proposals/:id/confirm` | Save the trip. Needs an `Idempotency-Key` header; a retry gets the same trip | bearer |
 | `GET /trips`, `GET /trips/:id`, `DELETE /trips/:id` | Trip history: list, view, delete for good | bearer |
+| `POST /trips/:id/replan` | Change a saved trip on the way: `{ "baseVersion", "origin", "timeZone", "visitedStops", "change" }` (add a stop, drop one, or plan again from here). Keeps the deadline; confirming updates the trip only if it is still at `baseVersion` (else 409) | bearer |
+| `GET /preferences`, `PUT /preferences/:key`, `DELETE /preferences/:key`, `DELETE /preferences` | Saved preferences (avoid tolls or highways, a detour cap, accessibility needs): view, set, delete one, delete all | bearer |
 
 Every planning answer is a `PlanOutcome` with a `kind`: `proposal`, `clarify` (with place
 options), `conflict` (explanation plus options), or `fallback` (the user's text is kept for manual
-entry). It also carries the tool trace and the request's model usage.
+entry). It also carries the tool trace and the request's model usage. A proposal also lists the
+reported disruptions it counted (each with its source) and a rough arrival range (`arrivalRange`,
+from fixed assumptions, ADR 0013). `DISRUPTION_FEED=simulated` turns on one made-up closure near
+Harbourview Mall (test) for the demo.
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:4000/api/v1/sessions -H 'content-type: application/json' \
