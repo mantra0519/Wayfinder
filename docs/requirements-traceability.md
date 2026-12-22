@@ -20,13 +20,13 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 
 | Capability | Planned depth | Where | Status |
 |---|---|---|---|
-| A. Agentic trip-planning orchestrator (mandatory) | Full | `packages/ai` | 🟡 intent extraction (ADR 0007) and orchestrator (ADR 0009): fixed multi-step plan, tool registry with per-step allow-lists and Zod arguments, one retry, failed-tool recovery, proposal / clarify / conflict / fallback outcomes: `planTrip.test.ts`, `toolRegistry.test.ts`, `handleTurn.test.ts` (fake model, simulated places). Not yet behind an API route |
+| A. Agentic trip-planning orchestrator (mandatory) | Full | `packages/ai` | ✅ intent extraction (ADR 0007) and orchestrator (ADR 0009): fixed multi-step plan, tool registry with per-step allow-lists and Zod arguments, one retry, failed-tool recovery, proposal / clarify / conflict / fallback outcomes: `planTrip.test.ts`, `toolRegistry.test.ts`, `handleTurn.test.ts` (fake model, simulated places). Served by `POST /plans` and used by the web app |
 | B. Constraint solving, multi-objective | Full | `packages/domain/src/solver` | 🟡 solver done (ADR 0008): hard vs soft, deadline and detour from a route matrix, exact search over stop orders, smallest relaxations, explanation by code: `solver.test.ts`, `solverProblem.test.ts`, `solverExplain.test.ts`. Used by the orchestrator (`planTrip.test.ts`) |
-| C. Voice agent | Design note | `docs/` | 📝 |
+| C. Voice agent | Design note | `docs/ai-design.md` | 📝 |
 | D. Privacy-aware memory | Small, working | `preference` table, `apps/api` | ✅ explicit preferences only (avoid tolls or highways, detour cap, accessibility), view, set, delete one or all; applied in code, the user's words win, never copied into a trip; no stored home location (ADR 0012): `ai/test/preferences.test.ts`, `api/test/preferences.test.ts`, store contract tests |
 | E. Predictive ETA with uncertainty | Prototype, labelled | `packages/domain` | 🟡 prototype: arrival range from fixed, documented assumptions (`method: fixed_assumptions`), deadline risk noted; not learned from data (ADR 0013): `domain/test/disruption.test.ts` |
 | F. Disruption intelligence | Simulated, labelled | `packages/maps` | ✅ simulated feed behind a `DisruptionFeed` port and the `get_disruptions` tool; delays counted before solving; source shown on every report; feed failure degrades with a note (ADR 0013): `ai/test/disruptions.test.ts` |
-| G. Multimodal scene understanding | Design note | `docs/` | 📝 |
+| G. Multimodal scene understanding | Design note | `docs/ai-design.md` | 📝 |
 | H. Retrieval over local knowledge | If time allows | `packages/ai`, pgvector | ⬜ |
 | I. Evaluation and observability | Full | `evals/`, `packages/observability` | ✅ golden set of 22 cases (14 recorded Groq replies per prompt version, 3 of them held out; 8 scripted), prompt v1 vs v2 compared (v2 12/14, used by the API), checks in code, macro and micro pass rates, results table regenerated and gated in CI (ADR 0011): `evals/test/suite.test.ts`, `evals/test/replay.test.ts`; redaction and per-call usage (step, tokens, cost, latency): `ai/test/budget.test.ts` |
 | J. Security and prompt-injection resistance | Full | across packages | 🟡 RLS + least privilege tested; user text marked as data and tag escapes blocked: `ai/test/promptRegistry.test.ts`; budget caps against runaway cost: `budget.test.ts`; eval cases `injection-in-request` (real model, system prompt not shown) and `injection-in-place-data` (place description text never shown, only allow-listed tools ran) |
@@ -42,7 +42,7 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | Provider-specific mapping logic behind an adapter | `packages/maps` | ✅ | `MapsProvider` port; Google, fixture and resilient implementations (ADR 0002, 0006) |
 | Idempotent trip mutations | `routes/proposals.ts`, `pgStore.ts` | ✅ | Replay, key reused for a different request, two confirms at once make one trip, failed confirm frees the key: `storeContract.ts` (memory and PostgreSQL), `trips.test.ts` (ADR 0010) |
 | Bounded retries, graceful degradation, rate limiting, useful errors | `packages/resilience`, `apps/api` | 🟡 | Timeout, bounded retry, circuit breaker: `resilience/test/policies.test.ts`; failed-tool recovery: `maps/test/fixtureAndResilience.test.ts`; error handler: `app.test.ts`; per-user planning rate limit with Retry-After: `trips.test.ts` |
-| Minimal location data, retention, secrets, deletion | `packages/observability`, `packages/db` | 🟡 | Coordinates coarsened in logs: `redact.test.ts`; fail-fast secrets: `config.test.ts`; saved trip start rounded to about 100 m, stored proposals keep no route line, hard delete: `storeContract.ts` |
+| Minimal location data, retention, secrets, deletion | `packages/observability`, `packages/db` | 🟡 | Coordinates coarsened in logs: `redact.test.ts`; fail-fast secrets: `config.test.ts`; saved trip start rounded to about 100 m, stored proposals keep no route line, hard delete: `storeContract.ts`. Open: the exact start stays in stored proposals, no clean-up of expired rows, no account deletion (`docs/security-privacy.md`) |
 | Least-privilege database access | `0002_roles_and_row_security.sql`, `0003_session_lookup.sql` | ✅ | `db/test/rowSecurity.integration.test.ts`; every store query runs in `withUser()` under row security, token lookup through one narrow `security definer` function: `pgStore.integration.test.ts` |
 | Unit, integration and end-to-end tests | all | 🟡 | 280 tests (262 unit, API, web logic and eval, 18 database integration, run against Docker PostgreSQL on 2026-12-21); CI runs typecheck and tests on every push (`.github/workflows/ci.yml`) |
 
@@ -66,5 +66,5 @@ Status: ✅ done and tested · 🟡 in progress · ⬜ not started · 📝 desig
 | 2 | Summary of features, scenarios, personal contribution, AI tools | `README.md` + video | ⬜ |
 | 3 | Screen recording, at least 10 minutes, face and screen | email | ⬜ |
 | 4 | At least 10 test cases with expected, actual, pass/fail | `evals/results.md` | ✅ 22 cases, every check with expected, actual and result |
-| 5 | Architecture and AI design note | `docs/architecture.md`, `docs/ai-design.md` | ⬜ |
-| 6 | Security and privacy note | `docs/security-privacy.md` | ⬜ |
+| 5 | Architecture and AI design note | `docs/architecture.md`, `docs/ai-design.md` | ✅ |
+| 6 | Security and privacy note | `docs/security-privacy.md` | ✅ |

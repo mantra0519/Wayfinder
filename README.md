@@ -6,11 +6,10 @@ shop with accessible parking, and arrive before 4:30 pm"), and it plans a multi-
 verified places and routes, explains its choices, and adapts as the trip goes on.
 
 **The rule the whole design follows: the model proposes, code decides.** The language model turns
-text into a typed intent and proposes tool calls. Deterministic code validates every argument, runs
-every tool, does every calculation and owns every write. The model never invents a place, a
+text into a typed intent. Deterministic code decides which tools run, validates every argument, does every calculation and owns every write. The model never invents a place, a
 coordinate, a travel time or a traffic condition.
 
-> Status: in progress (Day 4 of 5): backend complete (planning, preferences, mid-trip change, simulated disruptions) eval suite and web app built; design notes and video still to do. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
+> Status: in progress (Day 4 of 5): backend complete (planning, preferences, mid-trip change, simulated disruptions); eval suite, web app and design notes done; video still to do. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
 > for what is done, with the test that proves each item.
 
 ## Repository layout
@@ -31,8 +30,6 @@ packages/
 evals/            Golden set: recorded model replies, scripted failure cases, results table
 docs/             Plan, ADRs, requirements traceability, references
 ```
-
-Planned next: `apps/web` (React + MapLibre).
 
 ## Running it
 
@@ -126,7 +123,10 @@ under PostgreSQL row-level security for that user. A real deployment would use a
 
 | Document | What it covers |
 |---|---|
-| [docs/00-plan.md](docs/00-plan.md) | Scope, architecture, schedule, risks |
+| [docs/architecture.md](docs/architecture.md) | Diagrams, request flow, packages, data model, failure handling, limits |
+| [docs/ai-design.md](docs/ai-design.md) | What the model does, prompt, schemas, tools, settings, results, weaknesses |
+| [docs/security-privacy.md](docs/security-privacy.md) | Data collected, who sees it, deletion, injection controls, what is missing |
+| [docs/00-plan.md](docs/00-plan.md) | The plan written before the build: scope, architecture, schedule, risks |
 | [docs/requirements-traceability.md](docs/requirements-traceability.md) | Every requirement in the brief, where it lives, and its status |
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [docs/inspiration-map.md](docs/inspiration-map.md) | Which earlier projects each design decision comes from |
