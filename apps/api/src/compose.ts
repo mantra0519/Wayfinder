@@ -4,7 +4,7 @@ import {
   FakeModelClient,
   GROQ_DEFAULT_MODEL,
   GROQ_PRICES,
-  INTENT_EXTRACTION_V1,
+  INTENT_EXTRACTION_V2,
   OpenAiCompatibleClient,
   PromptRegistry,
   type ModelClient,
@@ -31,7 +31,7 @@ export function composeDependencies(config: Config, logger: Logger): AppDependen
   const planner: TurnDeps = {
     maps: mapsProvider(config, logger),
     model: modelClient(config),
-    prompt: new PromptRegistry().register(INTENT_EXTRACTION_V1),
+    prompt: new PromptRegistry().register(INTENT_EXTRACTION_V2), // the best version in evals/results.md
     modelTimeoutMs: config.AI_TIMEOUT_MS,
   };
   if (config.modelProvider === "fake") {

@@ -7,7 +7,7 @@ import {
   extractIntent,
   GROQ_DEFAULT_MODEL,
   GROQ_PRICES,
-  INTENT_EXTRACTION_V1,
+  INTENT_EXTRACTION_V2,
   OpenAiCompatibleClient,
   PromptRegistry,
 } from "./index.ts";
@@ -23,7 +23,7 @@ const model = new BudgetedModelClient(
   GROQ_PRICES[GROQ_DEFAULT_MODEL]!,
   { ...DEFAULT_LIMITS, maxCallsPerRequest: 2, dailyCostCapUsd: 0.01 },
 );
-const prompt = new PromptRegistry().register(INTENT_EXTRACTION_V1);
+const prompt = new PromptRegistry().register(INTENT_EXTRACTION_V2);
 const context: RequestContext = { requestId: "smoke-groq", startedAt: Date.now(), usage: [] };
 const text = "Take me to the mall by 5 pm, I need gas first and somewhere with accessible parking";
 
