@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
+  EXPIRED_GRACE_MS,
+  forStorage,
   hashToken,
   newToken,
   PREFERENCE_ORDER,
   SESSION_TTL_MS,
   stopsFromProposal,
-  withoutRoute,
   type ConfirmOutcome,
   type ConfirmRequest,
   type ProposalDraft,
@@ -29,16 +30,18 @@ interface ProposalRow extends StoredProposal {
  * demo; the shared contract tests run against both so they cannot drift apart.
  */
 export class InMemoryTripStore implements TripStore {
+  private readonly users = new Set<string>();
   private readonly sessions = new Map<string, { userId: string; expiresAt: Date }>();
   private readonly proposals = new Map<string, ProposalRow>();
   private readonly trips = new Map<string, TripRecord & { userId: string }>();
-  private readonly keys = new Map<string, { requestHash: string; tripId: string }>();
+  private readonly keys = new Map<string, { requestHash: string; tripId: string; createdAt: Date }>();
   private readonly preferences = new Map<string, Map<PreferenceKey, SavedPreference>>();
 
   constructor(private readonly clock: () => Date = () => new Date()) {}
 
   async createDemoUser(_displayName: string, now: Date) {
     const userId = randomUUID();
+    this.users.add(userId);
     const token = newToken();
     const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
     this.sessions.set(hashToken(token).toString("hex"), { userId, expiresAt });
@@ -56,9 +59,7 @@ export class InMemoryTripStore implements TripStore {
       id,
       userId,
       status: "pending",
-      proposal: structuredClone(withoutRoute(draft.proposal)),
-      intent: structuredClone(draft.intent),
-      origin: draft.origin,
+      ...structuredClone(forStorage(draft)),
       expiresAt: draft.expiresAt,
       ...(draft.edit ? { tripId: draft.edit.tripId, baseVersion: draft.edit.baseVersion } : {}),
     });
@@ -95,7 +96,7 @@ export class InMemoryTripStore implements TripStore {
       if (request.title) existing.title = request.title;
       row.status = "confirmed";
       row.decidedAt = request.now;
-      this.keys.set(keyId, { requestHash: request.requestHash, tripId: existing.id });
+      this.keys.set(keyId, { createdAt: request.now, requestHash: request.requestHash, tripId: existing.id });
       const { userId: _u, ...record } = existing;
       return { kind: "confirmed", trip: structuredClone(record), replayed: false };
     }
@@ -114,7 +115,7 @@ export class InMemoryTripStore implements TripStore {
     row.status = "confirmed";
     row.tripId = trip.id;
     row.decidedAt = request.now;
-    this.keys.set(keyId, { requestHash: request.requestHash, tripId: trip.id });
+    this.keys.set(keyId, { createdAt: request.now, requestHash: request.requestHash, tripId: trip.id });
     const { userId: _u, ...record } = trip;
     return { kind: "confirmed", trip: structuredClone(record), replayed: false };
   }
@@ -174,6 +175,25 @@ export class InMemoryTripStore implements TripStore {
     const count = this.preferences.get(userId)?.size ?? 0;
     this.preferences.delete(userId);
     return count;
+  }
+
+  async deleteUser(userId: string) {
+    for (const [id, s] of this.sessions) if (s.userId === userId) this.sessions.delete(id);
+    for (const [id, p] of this.proposals) if (p.userId === userId) this.proposals.delete(id);
+    for (const [id, t] of this.trips) if (t.userId === userId) this.trips.delete(id);
+    for (const id of this.keys.keys()) if (id.startsWith(`${userId}:`)) this.keys.delete(id);
+    this.preferences.delete(userId);
+    return this.users.delete(userId);
+  }
+
+  async deleteExpired() {
+    const now = this.clock();
+    const dayAgo = new Date(now.getTime() - EXPIRED_GRACE_MS);
+    const removed = { proposals: 0, sessions: 0, keys: 0 };
+    for (const [id, p] of this.proposals) if (p.status === "pending" && p.expiresAt < dayAgo && this.proposals.delete(id)) removed.proposals++;
+    for (const [id, s] of this.sessions) if (s.expiresAt < now && this.sessions.delete(id)) removed.sessions++;
+    for (const [id, k] of this.keys) if (k.createdAt < dayAgo && this.keys.delete(id)) removed.keys++;
+    return removed;
   }
 
   async checkHealth() {

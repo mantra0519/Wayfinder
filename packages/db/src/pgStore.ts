@@ -7,7 +7,7 @@ import {
   SESSION_TTL_MS,
   toSavedPreference,
   stopsFromProposal,
-  withoutRoute,
+  forStorage,
   type ConfirmOutcome,
   type ConfirmRequest,
   type ProposalDraft,
@@ -75,14 +75,14 @@ export class PgTripStore implements TripStore {
 
   async saveProposal(userId: string, draft: ProposalDraft) {
     return withUser(this.pool, userId, async (client) => {
-      const proposal = withoutRoute(draft.proposal);
+      const plan = forStorage(draft);
       const { rows } = await client.query<{ id: string }>(
         `insert into plan_proposal (user_id, status, plan, explanation, expires_at, trip_id, base_version)
          values ($1, 'pending', $2, $3, $4, $5, $6) returning id`,
         [
           userId,
-          { proposal, intent: draft.intent, origin: draft.origin },
-          JSON.stringify(proposal.explanation),
+          plan,
+          JSON.stringify(plan.proposal.explanation),
           draft.expiresAt,
           draft.edit?.tripId ?? null,
           draft.edit?.baseVersion ?? null,
@@ -108,9 +108,9 @@ export class PgTripStore implements TripStore {
         // Claim the key first. A second request with the same key waits here until the first
         // commits, then sees its stored answer instead of saving a second trip.
         const claimed = await client.query(
-          `insert into idempotency_key (user_id, key, request_hash) values ($1, $2, $3)
+          `insert into idempotency_key (user_id, key, request_hash, created_at) values ($1, $2, $3, $4)
            on conflict do nothing returning key`,
-          [userId, request.idempotencyKey, request.requestHash],
+          [userId, request.idempotencyKey, request.requestHash, request.now],
         );
         if (claimed.rowCount === 0) {
           const { rows } = await client.query("select request_hash, response_body from idempotency_key where user_id = $1 and key = $2", [
@@ -243,6 +243,16 @@ export class PgTripStore implements TripStore {
 
   async deleteAllPreferences(userId: string) {
     return withUser(this.pool, userId, async (client) => (await client.query("delete from preference")).rowCount ?? 0);
+  }
+
+  async deleteUser(userId: string) {
+    // Every owned table references the user with "on delete cascade", so one delete removes it all.
+    return withUser(this.pool, userId, async (client) => (await client.query("delete from app_user where id = $1", [userId])).rowCount === 1);
+  }
+
+  async deleteExpired() {
+    const { rows } = await this.pool.query("select proposals, sessions, keys from app_delete_expired()");
+    return { proposals: Number(rows[0].proposals), sessions: Number(rows[0].sessions), keys: Number(rows[0].keys) };
   }
 
   async checkHealth() {

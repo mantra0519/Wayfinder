@@ -25,13 +25,25 @@ export interface TripStore {
   deletePreference(userId: string, key: PreferenceKey): Promise<boolean>;
   deleteAllPreferences(userId: string): Promise<number>;
 
+  /** The user and everything they own: sessions, proposals, trips, preferences, keys. */
+  deleteUser(userId: string): Promise<boolean>;
+  /** For every user: ended sessions, and unconfirmed proposals and confirm keys a day past their use. */
+  deleteExpired(): Promise<ExpiredCounts>;
+
   checkHealth(): Promise<boolean>;
+}
+
+export interface ExpiredCounts {
+  proposals: number;
+  sessions: number;
+  keys: number;
 }
 
 export interface ProposalDraft {
   /** Stored without the route line: it starts at the user's exact position and can be recomputed. */
   proposal: PlanProposal;
   intent: TripIntent;
+  /** The exact start. Only a rounded copy is stored (see `forStorage`). */
   origin: LatLng;
   expiresAt: Date;
   /** Set for a change to a saved trip: confirming it updates that trip, if still at this version. */
@@ -91,6 +103,8 @@ export interface TripRecord {
 }
 
 export const PROPOSAL_TTL_MS = 30 * 60 * 1000;
+/** Expired proposals and used confirm keys are kept this much longer, so a late confirm gets a clear answer. */
+export const EXPIRED_GRACE_MS = 24 * 60 * 60 * 1000;
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function newToken(): string {
@@ -143,8 +157,13 @@ export function stopsFromProposal(proposal: PlanProposal, origin: LatLng): TripS
   ];
 }
 
-export function withoutRoute(proposal: PlanProposal): PlanProposal {
-  return { ...proposal, route: null };
+/** What a store keeps of a draft: no route line and only a rounded start, so never the exact position. */
+export function forStorage(draft: ProposalDraft): Pick<ProposalDraft, "proposal" | "intent" | "origin"> {
+  return {
+    proposal: { ...draft.proposal, route: null },
+    intent: draft.intent,
+    origin: { lat: coarse(draft.origin.lat), lng: coarse(draft.origin.lng) },
+  };
 }
 
 /** A stored row back into the contract. A row the contract does not know (an old key) is skipped. */

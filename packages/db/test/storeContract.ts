@@ -67,7 +67,7 @@ export function storeContract(name: string, makeStore: () => TripStore | Promise
     });
 
     it("resolves a session token to its user, and nothing else", async () => {
-      const session = await store.createDemoUser("Cy", now);
+      const session = await store.createDemoUser("Cy", new Date()); // expiry is judged by the real clock
       expect(await store.userForToken(session.token)).toBe(session.userId);
       expect(await store.userForToken("not-a-real-token")).toBeNull();
     });
@@ -191,6 +191,52 @@ export function storeContract(name: string, makeStore: () => TripStore | Promise
       expect(await store.deleteAllPreferences(ann)).toBe(1);
       expect(await store.listPreferences(ann)).toEqual([]);
       expect(await store.listPreferences(bob)).toHaveLength(1);
+    });
+
+    it("deletes a user with everything they own, and nobody else", async () => {
+      const cy = await store.createDemoUser("Cy", new Date());
+      const saved = await confirm(cy.userId, await store.saveProposal(cy.userId, draft()));
+      if (saved.kind !== "confirmed") throw new Error(saved.kind);
+      const pending = await store.saveProposal(cy.userId, draft());
+      await store.setPreference(cy.userId, { key: "avoid_tolls", value: true }, now);
+      const bobs = await store.saveProposal(bob, draft());
+
+      expect(await store.deleteUser(cy.userId)).toBe(true);
+      expect(await store.userForToken(cy.token)).toBeNull();
+      expect(await store.getTrip(cy.userId, saved.trip.id)).toBeNull();
+      expect(await store.getProposal(cy.userId, pending)).toBeNull();
+      expect(await store.listPreferences(cy.userId)).toEqual([]);
+      expect(await store.deleteUser(cy.userId)).toBe(false);
+      expect(await store.getProposal(bob, bobs)).not.toBeNull();
+    });
+
+    it("removes what has expired for every user, and keeps saved trips and live rows", async () => {
+      const hours = (n: number) => new Date(Date.now() + n * 60 * 60_000); // expiry is judged by the real clock
+      const save = (userId: string, expiresAt: Date) => store.saveProposal(userId, { ...draft(), expiresAt });
+      const ended = await store.createDemoUser("Old", hours(-8 * 24));
+      const live = await store.createDemoUser("New", hours(0));
+      const old = [await save(ann, hours(-25)), await save(bob, hours(-25))];
+      const justExpired = await save(ann, hours(-1));
+      const pending = await save(ann, hours(1));
+      const id = await save(bob, hours(-29));
+      const request = { idempotencyKey: "key-old-0001", requestHash: "h1", now: hours(-30) };
+      const trip = await store.confirmProposal(bob, id, request);
+      if (trip.kind !== "confirmed") throw new Error(trip.kind);
+
+      const removed = await store.deleteExpired();
+      expect(removed.proposals).toBeGreaterThanOrEqual(2);
+      expect(removed.sessions).toBeGreaterThanOrEqual(1);
+      expect(removed.keys).toBeGreaterThanOrEqual(1);
+      expect(await store.getProposal(ann, old[0]!)).toBeNull();
+      expect(await store.getProposal(bob, old[1]!)).toBeNull();
+      expect(await store.getProposal(ann, justExpired)).not.toBeNull();
+      expect(await store.getProposal(ann, pending)).not.toBeNull();
+      expect(await store.userForToken(ended.token)).toBeNull();
+      expect(await store.userForToken(live.token)).toBe(live.userId);
+      // The confirmed trip and its plan stay. Its old key is gone, and a very late retry still makes no second trip.
+      expect(await store.getTripPlan(bob, trip.trip.id)).not.toBeNull();
+      expect(await store.confirmProposal(bob, id, request)).toEqual({ kind: "not_pending", status: "confirmed" });
+      expect(await store.deleteExpired()).toEqual({ proposals: 0, sessions: 0, keys: 0 });
     });
 
     it("changes a saved trip once from its version, and refuses a change planned on an older version", async () => {

@@ -13,13 +13,13 @@ describe("migrations", () => {
 
   it("loads the repository's migrations in order", async () => {
     const migrations = await loadMigrations(directory);
-    expect(migrations.map((m) => m.version)).toEqual(["0001", "0002", "0003"]);
+    expect(migrations.map((m) => m.version)).toEqual(["0001", "0002", "0003", "0004"]);
   });
 
   it("returns only migrations not yet applied", async () => {
     const all = await loadMigrations(directory);
     const pending = pendingMigrations(all, [{ version: "0001", checksum: all[0]!.checksum }]);
-    expect(pending.map((m) => m.version)).toEqual(["0002", "0003"]);
+    expect(pending.map((m) => m.version)).toEqual(["0002", "0003", "0004"]);
   });
 
   it("refuses to continue when an applied migration was edited", async () => {
