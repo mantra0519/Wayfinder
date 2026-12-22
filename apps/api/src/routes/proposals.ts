@@ -41,6 +41,8 @@ export function proposalsRouter(deps: { store: TripStore; clock: () => Date; aut
         throw new ApiError("conflict", `This proposal is already ${outcome.status}.`);
       case "expired":
         throw new ApiError("conflict", "This proposal has expired. Plan the trip again to get fresh times.");
+      case "version_conflict":
+        throw new ApiError("conflict", `This trip changed since this plan was made (now version ${outcome.currentVersion}). Plan the change again.`);
       case "key_reused":
         throw new ApiError("validation_failed", "This Idempotency-Key was already used for a different request.");
     }

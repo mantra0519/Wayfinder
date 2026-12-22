@@ -9,6 +9,8 @@ describe("loadConfig", () => {
     expect(config.mapsProvider).toBe("fixture");
     expect(config.modelProvider).toBe("fake");
     expect(config.AI_TIMEOUT_MS).toBe(10_000);
+    expect(config.DISRUPTION_FEED).toBe("none"); // no made-up closures unless asked for
+    expect(loadConfig({ ...base, DISRUPTION_FEED: "simulated" }).DISRUPTION_FEED).toBe("simulated");
   });
 
   it("fails at startup, not on the first request, when a provider's key is missing", () => {

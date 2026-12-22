@@ -13,6 +13,7 @@ import {
 import { createPool, InMemoryTripStore, PgTripStore, type TripStore } from "@wayfinder/db";
 import {
   DEFAULT_MAPS_RESILIENCE,
+  FixtureDisruptionFeed,
   FixtureMapsProvider,
   GoogleMapsProvider,
   loadFixtureDataset,
@@ -33,6 +34,7 @@ export function composeDependencies(config: Config, logger: Logger): AppDependen
     model: modelClient(config),
     prompt: new PromptRegistry().register(INTENT_EXTRACTION_V2), // the best version in evals/results.md
     modelTimeoutMs: config.AI_TIMEOUT_MS,
+    ...(config.DISRUPTION_FEED === "simulated" ? { disruptions: new FixtureDisruptionFeed() } : {}),
   };
   if (config.modelProvider === "fake") {
     logger.warn("MODEL_PROVIDER=fake: every request falls back to manual entry. Use groq for real requests.");

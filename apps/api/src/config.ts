@@ -10,6 +10,8 @@ const ConfigSchema = z.object({
   GROQ_API_KEY: z.string().min(20).optional(),
   MAPS_PROVIDER: z.enum(["google", "fixture"]).default("fixture"),
   MODEL_PROVIDER: z.enum(["groq", "openai_compatible", "fake"]).default("fake"),
+  /** "simulated" turns on the made-up closure feed for the demo; every report it gives is labelled simulated. */
+  DISRUPTION_FEED: z.enum(["none", "simulated"]).default("none"),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(30_000).default(10_000),
 });
 

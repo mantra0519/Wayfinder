@@ -8,6 +8,7 @@ import { rateLimitPerUser, type RateLimitOptions } from "./middleware/rateLimit.
 import { requestContext } from "./middleware/requestContext.ts";
 import { healthRouter, type HealthDependencies } from "./routes/health.ts";
 import { plansRouter } from "./routes/plans.ts";
+import { preferencesRouter } from "./routes/preferences.ts";
 import { proposalsRouter } from "./routes/proposals.ts";
 import { sessionsRouter } from "./routes/sessions.ts";
 import { tripsRouter } from "./routes/trips.ts";
@@ -54,6 +55,7 @@ export function createApp(deps: AppDependencies): Express {
   );
   api.use(proposalsRouter({ store: deps.store, clock, auth }));
   api.use(tripsRouter({ store: deps.store, auth }));
+  api.use(preferencesRouter({ store: deps.store, auth, clock }));
 
   app.use("/api/v1", api);
   app.use(notFound);
