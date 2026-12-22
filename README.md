@@ -69,6 +69,10 @@ The web app shows simulated places on an OpenStreetMap map. With `MAPS_PROVIDER=
 route with no street map underneath, because Google's terms do not allow its results on another
 company's map (ADR 0014). "Demo start" and the simulated drive show the whole flow from anywhere.
 
+In VS Code, after the install, `.env` and migrate steps: open Run and Debug, choose **Wayfinder** and
+press F5. It starts the database, the API and the web app with the simulated demo settings (it needs a
+Groq key in `.env`), and opens the browser. **Wayfinder (AI off)** does the same without the model.
+
 To run the API with no database at all: `STORE=memory`. The defaults are the simulated St.
 John's places (`MAPS_PROVIDER=fixture`) and the fake model (`MODEL_PROVIDER=fake`), which answers
 every request with the manual-entry fallback; set `MODEL_PROVIDER=groq` for real requests.
