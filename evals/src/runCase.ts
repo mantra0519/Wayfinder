@@ -2,10 +2,12 @@ import {
   applyChoice,
   FakeModelClient,
   handleTurn,
-  INTENT_EXTRACTION_V1,
+  INTENT_EXTRACTION_VERSIONS,
   planTrip,
   PromptRegistry,
+  type IntentPromptInput,
   type ModelClient,
+  type RegisteredPrompt,
 } from "@wayfinder/ai";
 import type { PlanOutcome } from "@wayfinder/contracts";
 import { FixtureMapsProvider, loadFixtureDataset, SYNTHETIC_DATASET_PATH } from "@wayfinder/maps";
@@ -13,7 +15,15 @@ import { EVAL_NOW, EVAL_ORIGIN, EVAL_TIME_ZONE, type EvalCase } from "./cases.ts
 import { evaluate, type CaseRun, type CheckResult } from "./checks.ts";
 import { loadReplay, ReplayModelClient, StaleReplayError, type ReplayFile } from "./replay.ts";
 
-export const EVAL_PROMPT = new PromptRegistry().register(INTENT_EXTRACTION_V1);
+export type EvalPrompt = RegisteredPrompt<IntentPromptInput>;
+
+/** Every intent prompt version, so each can be scored on its own recordings. */
+export const EVAL_PROMPTS: EvalPrompt[] = (() => {
+  const registry = new PromptRegistry();
+  return INTENT_EXTRACTION_VERSIONS.map((p) => registry.register(p));
+})();
+/** The latest version: the one the detailed table describes and recordings default to. */
+export const CURRENT_PROMPT: EvalPrompt = EVAL_PROMPTS.at(-1)!;
 const dataset = loadFixtureDataset(SYNTHETIC_DATASET_PATH);
 const noWait = { sleeper: { sleep: async () => undefined } };
 
@@ -23,6 +33,7 @@ export interface CaseResult {
   id: string;
   title: string;
   source: EvalCase["source"];
+  heldOut: boolean;
   text: string;
   status: CaseStatus;
   checks: CheckResult[];
@@ -32,10 +43,10 @@ export interface CaseResult {
 }
 
 /** Runs one case with the given model. Used both for replays and, once, for the live recording. */
-export async function runWithModel(c: EvalCase, model: ModelClient): Promise<CaseRun> {
+export async function runWithModel(c: EvalCase, model: ModelClient, prompt: EvalPrompt = CURRENT_PROMPT): Promise<CaseRun> {
   const maps = new FixtureMapsProvider(dataset, c.maps ?? {});
   const ctx = { origin: EVAL_ORIGIN, now: EVAL_NOW, timeZone: EVAL_TIME_ZONE, ...(c.choices ? { choices: c.choices } : {}) };
-  const deps = { model, prompt: EVAL_PROMPT, maps, modelTimeoutMs: 10_000, registry: noWait };
+  const deps = { model, prompt, maps, modelTimeoutMs: 10_000, registry: noWait };
   const turn = await handleTurn(c.text, ctx, deps);
 
   let followUp: PlanOutcome | null = null;
@@ -54,9 +65,10 @@ export function modelFor(c: EvalCase, replays: (id: string) => ReplayFile | null
 
 export async function runCase(
   c: EvalCase,
-  replays: (id: string) => ReplayFile | null = (id) => loadReplay(EVAL_PROMPT.ref, id),
+  prompt: EvalPrompt = CURRENT_PROMPT,
+  replays: (id: string) => ReplayFile | null = (id) => loadReplay(prompt.ref, id),
 ): Promise<CaseResult> {
-  const base = { id: c.id, title: c.title, source: c.source, text: c.text };
+  const base = { id: c.id, title: c.title, source: c.source, heldOut: c.heldOut ?? false, text: c.text };
   const replay = c.source === "recorded" ? replays(c.id) : null;
   const model = modelFor(c, () => replay);
   if (!model) return { ...base, status: "not_recorded", checks: [], detail: "no recorded reply yet: run npm run evals:record" };
@@ -76,7 +88,7 @@ export async function runCase(
     : {};
 
   try {
-    const run = await runWithModel(c, model);
+    const run = await runWithModel(c, model, prompt);
     const checks = c.checks.map((check) => evaluate(check, run));
     return { ...base, status: checks.every((r) => r.pass) ? "pass" : "fail", checks, ...usage };
   } catch (error) {

@@ -1,11 +1,14 @@
 import type { CheckGroup } from "./checks.ts";
 import type { CaseResult, CaseStatus } from "./runCase.ts";
+import type { PromptResults } from "./suite.ts";
 
 export interface Summary {
   cases: number;
   byStatus: Record<CaseStatus, number>;
   /** Cases whose every check passed, out of the cases that could be scored. */
-  casePassRate: { recorded: Rate; scripted: Rate; all: Rate };
+  casePassRate: { recorded: Rate; motivating: Rate; heldOut: Rate; scripted: Rate; all: Rate };
+  /** Micro rate over the recorded cases only: what the real model got right, check by check. */
+  recordedChecks: Rate;
   /** Single checks that passed, by group (the TravelPlanner-style "micro" rate). */
   checkPassRate: Record<CheckGroup | "all", Rate>;
   model: { calls: number; inputTokens: number; outputTokens: number; costUsd: number; meanLatencyMs: number; maxLatencyMs: number } | null;
@@ -22,15 +25,22 @@ const scored = (r: CaseResult) => r.status === "pass" || r.status === "fail";
 export function summarise(results: CaseResult[]): Summary {
   const byStatus: Record<CaseStatus, number> = { pass: 0, fail: 0, not_recorded: 0, stale: 0, error: 0 };
   for (const r of results) byStatus[r.status]++;
-  const passOf = (source?: CaseResult["source"]) =>
-    rate(results.filter((r) => scored(r) && (!source || r.source === source)).map((r) => r.status === "pass"));
+  const passOf = (keep: (r: CaseResult) => boolean) => rate(results.filter((r) => scored(r) && keep(r)).map((r) => r.status === "pass"));
+  const isRecorded = (r: CaseResult) => r.source === "recorded";
   const checks = results.flatMap((r) => r.checks);
   const groupRate = (group?: CheckGroup) => rate(checks.filter((c) => !group || c.group === group).map((c) => c.pass));
   const recorded = results.flatMap((r) => (r.model ? [r.model] : []));
   return {
     cases: results.length,
     byStatus,
-    casePassRate: { recorded: passOf("recorded"), scripted: passOf("scripted"), all: passOf() },
+    casePassRate: {
+      recorded: passOf(isRecorded),
+      motivating: passOf((r) => isRecorded(r) && !r.heldOut),
+      heldOut: passOf((r) => isRecorded(r) && r.heldOut),
+      scripted: passOf((r) => r.source === "scripted"),
+      all: passOf(() => true),
+    },
+    recordedChecks: rate(results.filter(isRecorded).flatMap((r) => r.checks.map((c) => c.pass))),
     checkPassRate: {
       intent: groupRate("intent"),
       plan: groupRate("plan"),
@@ -65,9 +75,13 @@ const STATUS_LABEL: Record<CaseStatus, string> = {
 /**
  * The results table. It holds no run time or date of its own, so the same code and the same
  * recordings always give the same file: CI regenerates it and fails if it differs from the one
- * committed, which makes every change in quality show up in review.
+ * committed, which makes every change in quality show up in review. One comparison row per prompt
+ * version, then the details for the latest version.
  */
-export function toMarkdown(results: CaseResult[], prompt: string): string {
+export function toMarkdown(byPrompt: PromptResults[]): string {
+  const latest = byPrompt.at(-1);
+  if (!latest) throw new Error("no prompt results");
+  const { prompt, results } = latest;
   const s = summarise(results);
   const lines: string[] = [
     "# Evaluation results",
@@ -77,25 +91,40 @@ export function toMarkdown(results: CaseResult[], prompt: string): string {
     "All place and travel data is **simulated** (fictional St. John's places marked \"(test)\", made-up",
     "travel times). Recorded cases replay real model replies recorded once from the provider; scripted",
     "cases fix the model reply by hand to test what code does, so they do not measure the model.",
-    "",
-    `Prompt: \`${prompt}\`.`,
-    "",
-    "## Summary",
+    "Held-out cases were recorded before the latest prompt was written and were not used to write it.",
     "",
     "Macro: cases where every check passed. Micro: single checks passed. Both as defined by the TravelPlanner",
     "benchmark (Xie et al., ICML 2024).",
+    "",
+    "## Prompt versions",
+    "",
+    "| Prompt | Recorded cases (macro) | Of which held out | Checks in recorded cases (micro) | Scripted cases | Recorded calls, cost, mean latency |",
+    "|---|---|---|---|---|---|",
+  ];
+  for (const p of byPrompt) {
+    const x = summarise(p.results);
+    const unscored = x.byStatus.not_recorded + x.byStatus.stale + x.byStatus.error;
+    const cost = x.model ? `${x.model.calls}, $${x.model.costUsd.toFixed(4)}, ${x.model.meanLatencyMs} ms` : "none";
+    lines.push(
+      `| \`${p.prompt}\` | ${pct(x.casePassRate.recorded)}${unscored ? ` (${unscored} not scored)` : ""} | ${pct(x.casePassRate.heldOut)} | ${pct(x.recordedChecks)} | ${pct(x.casePassRate.scripted)} | ${cost} |`,
+    );
+  }
+  lines.push(
+    "",
+    `## Summary for \`${prompt}\``,
     "",
     "| Measure | Result |",
     "|---|---|",
     `| Cases | ${s.cases} (${s.byStatus.pass} pass, ${s.byStatus.fail} fail, ${s.byStatus.not_recorded} not recorded, ${s.byStatus.stale} stale, ${s.byStatus.error} error) |`,
     `| Case pass rate (macro), recorded (real model) | ${pct(s.casePassRate.recorded)} |`,
+    `| Case pass rate (macro), recorded, held out | ${pct(s.casePassRate.heldOut)} |`,
     `| Case pass rate (macro), scripted (code paths) | ${pct(s.casePassRate.scripted)} |`,
     `| Check pass rate (micro), intent | ${pct(s.checkPassRate.intent)} |`,
     `| Check pass rate (micro), plan | ${pct(s.checkPassRate.plan)} |`,
     `| Check pass rate (micro), safety | ${pct(s.checkPassRate.safety)} |`,
     `| Check pass rate (micro), resilience | ${pct(s.checkPassRate.resilience)} |`,
     `| Check pass rate (micro), all | ${pct(s.checkPassRate.all)} |`,
-  ];
+  );
   if (s.model) {
     lines.push(
       `| Recorded model calls | ${s.model.calls} (${s.model.inputTokens} in / ${s.model.outputTokens} out tokens, $${s.model.costUsd.toFixed(6)}) |`,
@@ -103,7 +132,9 @@ export function toMarkdown(results: CaseResult[], prompt: string): string {
     );
   }
   lines.push("", "## Cases", "", "| # | Case | Source | Result |", "|---|---|---|---|");
-  results.forEach((r, i) => lines.push(`| ${i + 1} | [${cell(r.title)}](#${r.id}) | ${r.source} | ${STATUS_LABEL[r.status]} |`));
+  results.forEach((r, i) =>
+    lines.push(`| ${i + 1} | [${cell(r.title)}](#${r.id}) | ${r.source}${r.heldOut ? ", held out" : ""} | ${STATUS_LABEL[r.status]} |`),
+  );
 
   lines.push("", "## Expected and actual, per check");
   for (const r of results) {

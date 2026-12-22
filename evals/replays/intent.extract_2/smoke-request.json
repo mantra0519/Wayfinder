@@ -1,0 +1,18 @@
+{
+  "caseId": "smoke-request",
+  "prompt": "intent.extract@2",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-22T03:24:11.371Z",
+  "costUsd": 0.00030995,
+  "replies": [
+    {
+      "requestHash": "517d60e99863b2b8ca31af0e6e38856f3e471fd79aa6462c1276fbfed5a52228",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"mall\",\"category\":\"other\"},\"stops\":[{\"query\":{\"text\":\"gas\",\"category\":\"fuel\"},\"attributes\":null,\"visitMinutes\":null},{\"query\":{\"text\":\"parking\",\"category\":\"parking\"},\"attributes\":[{\"name\":\"accessible_parking\",\"strength\":\"must\",\"value\":null}],\"visitMinutes\":null}],\"constraints\":[{\"kind\":\"arrive_by\",\"at\":\"2026-12-21T17:00:00-03:30\",\"strength\":\"must\",\"minutes\":null,\"feature\":null,\"objective\":null},{\"kind\":\"keep_stop_order\",\"at\":null,\"strength\":\"must\",\"minutes\":null,\"feature\":null,\"objective\":null}],\"clarifications\":null}",
+      "inputTokens": 1351,
+      "outputTokens": 223,
+      "latencyMs": 628
+    }
+  ]
+}

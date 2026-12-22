@@ -1,0 +1,18 @@
+{
+  "caseId": "impossible-deadline",
+  "prompt": "intent.extract@2",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-22T03:25:14.693Z",
+  "costUsd": 0.0003144,
+  "replies": [
+    {
+      "requestHash": "a68f5ce4288e21380991052192c43b0d13190242707f2b6d59b0339a19e68ccd",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"Harbourview Mall\",\"category\":\"other\"},\"stops\":[{\"query\":{\"text\":\"coffee\",\"category\":\"coffee\"},\"attributes\":null,\"visitMinutes\":null},{\"query\":{\"text\":\"gas\",\"category\":\"fuel\"},\"attributes\":null,\"visitMinutes\":null}],\"constraints\":[{\"kind\":\"arrive_by\",\"at\":\"2026-12-21T11:45:00-03:30\",\"strength\":\"must\",\"minutes\":null,\"feature\":null,\"objective\":null}],\"clarifications\":null}",
+      "inputTokens": 1356,
+      "outputTokens": 233,
+      "latencyMs": 696
+    }
+  ]
+}

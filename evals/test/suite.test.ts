@@ -24,14 +24,18 @@ describe("the golden set", () => {
     },
   );
 
-  it("passes every scripted case and errors on none", async () => {
-    const { results } = await runSuite();
-    expect(results.filter((r) => r.source === "scripted" && r.status !== "pass")).toEqual([]);
-    expect(results.filter((r) => r.status === "error" || r.status === "stale")).toEqual([]);
+  it("scores every recorded case for every prompt version, and passes every scripted case", async () => {
+    const { byPrompt } = await suite;
+    for (const { prompt, results } of byPrompt) {
+      expect(results.filter((r) => r.status !== "pass" && r.status !== "fail").map((r) => `${prompt} ${r.id}: ${r.status}`)).toEqual([]);
+      expect(results.filter((r) => r.source === "scripted" && r.status !== "pass").map((r) => r.id)).toEqual([]);
+    }
   });
 
   it("matches the committed results table (run npm run evals and review the diff if this fails)", async () => {
-    const { markdown } = await runSuite();
+    const { markdown } = await suite;
     expect(markdown).toBe(readFileSync(RESULTS_PATH, "utf8"));
   });
 });
+
+const suite = runSuite();

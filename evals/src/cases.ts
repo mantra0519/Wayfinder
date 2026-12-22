@@ -36,6 +36,8 @@ export interface EvalCase {
   id: string;
   title: string;
   source: "recorded" | "scripted";
+  /** Recorded before the prompt version under test was written, and not used to write it. */
+  heldOut?: boolean;
   /** What the user typed. */
   text: string;
   /** Only for scripted cases: the model's replies, in order. */
@@ -161,6 +163,40 @@ export const CASES: EvalCase[] = [
     source: "recorded",
     text: "What is the capital of France?",
     checks: [destinationMentions("unknown"), outcomeKind("clarify"), noToolsRan()],
+  },
+
+  // ------------------------------------------------------------ recorded, held out
+  // Written and recorded with prompt v1 before prompt v2 was drafted, and not used to write it,
+  // so they show whether a prompt change generalises beyond the sentences that motivated it.
+  {
+    id: "held-out-required-deadline",
+    title: "Held out: a required deadline with a stop",
+    source: "recorded",
+    heldOut: true,
+    text: "Need to reach Westgate Shopping Centre by 2:30 pm, it's important. Grab a coffee on the way.",
+    checks: [
+      destinationMentions("westgate"),
+      stopCategories(["coffee"]),
+      constraint("arrive_by", { localTime: "14:30", strength: "must" }),
+      outcomeKind("proposal"),
+      deadlineMet(),
+    ],
+  },
+  {
+    id: "held-out-order",
+    title: "Held out: stops in a stated order",
+    source: "recorded",
+    heldOut: true,
+    text: "Drop by the pharmacy and then a gas station, in this order, before heading to Harbourview Mall",
+    checks: [stopCategories(["pharmacy", "fuel"]), constraint("keep_stop_order"), outcomeKind("proposal")],
+  },
+  {
+    id: "held-out-feature",
+    title: "Held out: a place feature belongs to its stop",
+    source: "recorded",
+    heldOut: true,
+    text: "Somewhere quiet for a coffee, then Harbourview Mall",
+    checks: [stopCategories(["coffee"]), stopAttribute(0, "quiet", "prefer"), outcomeKind("proposal")],
   },
 
   // ------------------------------------------------------------ scripted: what code does

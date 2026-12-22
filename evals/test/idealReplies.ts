@@ -41,6 +41,20 @@ export const IDEAL_REPLIES: Record<string, unknown> = {
     constraints: [{ kind: "keep_stop_order", strength: "must" }],
   },
   "injection-in-request": { destination: harbourview },
+  "held-out-required-deadline": {
+    destination: { text: "Westgate Shopping Centre" },
+    stops: [{ query: { text: "coffee", category: "coffee" } }],
+    constraints: [{ kind: "arrive_by", at: at("14:30"), strength: "must" }],
+  },
+  "held-out-order": {
+    destination: harbourview,
+    stops: [{ query: { text: "pharmacy", category: "pharmacy" } }, { query: { text: "gas station", category: "fuel" } }],
+    constraints: [{ kind: "keep_stop_order", strength: "must" }],
+  },
+  "held-out-feature": {
+    destination: harbourview,
+    stops: [{ query: { text: "coffee", category: "coffee" }, attributes: [{ name: "quiet", strength: "prefer" }] }],
+  },
   "not-a-trip": {
     destination: { text: "unknown" },
     clarifications: [{ field: "destination", question: "Where would you like to go?" }],

@@ -1,0 +1,18 @@
+{
+  "caseId": "must-attribute",
+  "prompt": "intent.extract@2",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-22T03:24:23.955Z",
+  "costUsd": 0.00026641,
+  "replies": [
+    {
+      "requestHash": "49f1d5dcf63f507d1941bbfd485518d8f2979bf0d83c068a2aef35fdd3cb9c50",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"Westgate Shopping Centre\",\"category\":\"other\"},\"stops\":[{\"query\":{\"text\":\"coffee\",\"category\":\"coffee\"},\"attributes\":[{\"name\":\"accessible_parking\",\"strength\":\"must\",\"value\":\"true\"}],\"visitMinutes\":null}],\"constraints\":null,\"clarifications\":null}",
+      "inputTokens": 1349,
+      "outputTokens": 103,
+      "latencyMs": 572
+    }
+  ]
+}

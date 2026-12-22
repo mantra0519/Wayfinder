@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { FakeModelClient, type StructuredRequest } from "@wayfinder/ai";
 import {
   CASES,
+  CURRENT_PROMPT,
   loadReplay,
   RecordingModelClient,
   ReplayModelClient,
@@ -61,8 +62,8 @@ describe("recorded replies", () => {
 
   it("reports a recorded case without a recording as not recorded, and a mismatched one as stale", async () => {
     const c = CASES.find((x) => x.id === "simple-destination")!;
-    expect((await runCase(c, () => null)).status).toBe("not_recorded");
-    const stale = await runCase(c, () => ({ ...(OLD_RECORDING), caseId: c.id }));
+    expect((await runCase(c, CURRENT_PROMPT, () => null)).status).toBe("not_recorded");
+    const stale = await runCase(c, CURRENT_PROMPT, () => ({ ...OLD_RECORDING, caseId: c.id }));
     expect(stale.status).toBe("stale");
   });
 });

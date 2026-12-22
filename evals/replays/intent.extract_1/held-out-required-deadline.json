@@ -1,0 +1,18 @@
+{
+  "caseId": "held-out-required-deadline",
+  "prompt": "intent.extract@1",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "recordedAt": "2026-12-21T11:15:49.120Z",
+  "costUsd": 0.00025313,
+  "replies": [
+    {
+      "requestHash": "96745231c734055f9dd62093ef738c0c2d4bbf581277fedbf2acd997df8b8b46",
+      "step": "intent.extract",
+      "text": "{\"destination\":{\"text\":\"Westgate Shopping Centre\",\"category\":\"other\"},\"stops\":[{\"query\":{\"text\":\"coffee\",\"category\":\"coffee\"},\"attributes\":null,\"visitMinutes\":null}],\"constraints\":[{\"kind\":\"arrive_by\",\"at\":\"2026-12-21T14:30:00-03:30\",\"strength\":\"must\",\"minutes\":null,\"feature\":null,\"objective\":null}],\"clarifications\":null}",
+      "inputTokens": 1093,
+      "outputTokens": 187,
+      "latencyMs": 1164
+    }
+  ]
+}
