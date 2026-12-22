@@ -61,19 +61,21 @@ set, and are skipped otherwise.
 
 ## Evaluation
 
-The golden set has 17 cases, all run against the simulated St. John's places and a fixed clock
-(ADR 0011). 11 *recorded* cases replay real `openai/gpt-oss-20b` replies recorded once from Groq;
-6 *scripted* cases fix the model reply to test what code does with it (outages, repairs, hostile
-place data). Checks are code, not a judge model. Full table, expected and actual per check:
+The golden set has 20 cases, all run against the simulated St. John's places and a fixed clock
+(ADR 0011). 14 *recorded* cases replay real `openai/gpt-oss-20b` replies recorded once from Groq,
+for each prompt version; 3 of them are *held out* (written before prompt v2 and not used to write
+it). 6 *scripted* cases fix the model reply to test what code does with it (outages, repairs,
+hostile place data). Checks are code, not a judge model. Full table, expected and actual per check:
 [evals/results.md](evals/results.md). CI regenerates it and fails if it changed unreviewed.
 
-| Prompt | Recorded cases (macro) | Checks in recorded cases (micro) | Scripted cases | Model cost, latency |
-|---|---|---|---|---|
-| `intent.extract@1` | 7/11 | 32/44 | 6/6 | $0.0025 for 11 calls, mean 710 ms |
+| Prompt | Recorded cases (macro) | Held out | Checks in recorded cases (micro) | Scripted cases | Calls, cost, mean latency |
+|---|---|---|---|---|---|
+| `intent.extract@1` | 8/14 | 1/3 | 41/55 | 6/6 | 14, $0.0032, 729 ms |
+| `intent.extract@2` (used by the API) | 12/14 | 3/3 | 49/55 | 6/6 | 14, $0.0039, 655 ms |
 
-Known model failures, kept visible on purpose: a required deadline marked optional and an optional
-one marked required, "keep that order" not captured, "accessible parking" turned into a separate
-stop, and "by 6" guessed instead of asked.
+Still failing with v2, kept visible on purpose: "somewhere with accessible parking" next to a fuel
+stop still becomes a separate parking stop, with the deadline marked required; and "by 6" is still
+guessed instead of asked. The set is small, so the gain is a signal, not proof.
 
 ## API
 

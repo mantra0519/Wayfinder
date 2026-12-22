@@ -56,6 +56,16 @@ already showed three quality issues that had no test to hold them.
   versions can be compared on the same cases. With 11 cases the set is small: an improvement on
   it is a signal, not proof, and tuning the prompt to these exact sentences would overfit. New
   failure reports should become new cases first.
+- Prompt v2 (same day) spells out stops vs features, strength per item, unclear times, order and
+  the time format, with examples that are not the eval sentences. Three held-out cases were
+  written and recorded with v1 first. Result on 14 recorded cases: v1 8/14 (held out 1/3, checks
+  41/55), v2 12/14 (held out 3/3, checks 49/55); the API now uses v2. Two cases still fail with v2
+  (the attribute made into a stop with a required deadline, and "by 6" guessed). The v2 recording
+  also found a provider behaviour: Groq answers 400 `json_validate_failed` when the model's JSON
+  breaks the strict schema (here a time without seconds). The adapter now returns that text as an
+  untrusted reply, so validation and the one repair run, instead of reporting an outage.
+- Recording is paced (12 s between cases) for the free tier's 8,000 tokens a minute; without it,
+  half of one run came back 429.
 - Replays age: they show what the model did on the day they were recorded. The table shows the
   model and the record date of each case.
 - The integration tests against PostgreSQL still need a database and are skipped in CI.
