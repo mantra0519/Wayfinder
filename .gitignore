@@ -10,12 +10,8 @@ secrets/
 .DS_Store
 *.log
 
-# Private notes for Mantra only, never pushed
+# Private notes
 notes/
 
-# Hariat's brief is marked confidential: keep it out of the public repository
+# The assessment brief is confidential
 *Assessment*.pdf
-
-# Local agent instructions, never pushed
-CLAUDE.local.md
-.claude/

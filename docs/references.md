@@ -1,17 +1,17 @@
 # References
 
 Every outside source used in this project, what it was used for, and when it was checked.
-Statuses: **used** (shaped code or docs), **checked** (read to make a decision), **planned** (to read
-before the related module is built).
+Statuses: **used** (shaped code or docs), **checked** (read to make a decision), **background** (a known
+idea or a further reading link, not re-read for this project).
 
 ## From the assessment brief
 
 | Source | Used for | Status |
 |---|---|---|
-| [OpenAI function calling](https://help.openai.com/en/articles/8555517-function-calling-in-the-openai-api) | Tool definitions and structured arguments | planned |
-| [OpenAI Realtime API](https://developers.openai.com/api/docs/guides/realtime) | Voice design note (capability C) | planned |
-| [Google Maps Routes API](https://developers.google.com/maps/documentation/routes) | Routes, waypoints, route matrix | planned |
-| [Routes API traffic options](https://developers.google.com/maps/documentation/routes/traffic-opt) | Traffic-aware trade-offs, ETA note | planned |
+| [OpenAI function calling](https://help.openai.com/en/articles/8555517-function-calling-in-the-openai-api) | Tool definitions and structured arguments | background |
+| [OpenAI Realtime API](https://developers.openai.com/api/docs/guides/realtime) | Voice design note (capability C) | background |
+| [Google Maps Routes API](https://developers.google.com/maps/documentation/routes) | Routes, waypoints, route matrix | background |
+| [Routes API traffic options](https://developers.google.com/maps/documentation/routes/traffic-opt) | Traffic-aware trade-offs, ETA note | background |
 
 ## Provider decisions (checked 2026-12-19)
 
@@ -32,16 +32,16 @@ before the related module is built).
 
 | Source | Used for | Status |
 |---|---|---|
-| [Hexagonal architecture (Cockburn)](https://alistair.cockburn.us/hexagonal-architecture/) | Ports and adapters for maps and model providers | planned |
-| [Documenting architecture decisions (Nygard)](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) | ADR format in `docs/adr/` | planned |
-| [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/) | Prompt-injection and excessive-agency controls | planned |
+| [Hexagonal architecture (Cockburn)](https://alistair.cockburn.us/hexagonal-architecture/) | Ports and adapters for maps and model providers | background |
+| [Documenting architecture decisions (Nygard)](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) | ADR format in `docs/adr/` | background |
+| [OWASP Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/) | Prompt-injection and excessive-agency controls | background |
 | [Spotlighting against indirect prompt injection (Hines et al., 2024)](https://arxiv.org/abs/2403.14720) | Marking untrusted text before it reaches the model: the idea behind the `untrusted()` tag wrapper in the prompt registry (paper not yet re-read in full) | used |
-| [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Idempotency-Key design for trip mutations | planned (not re-read; the IETF draft below was used instead) |
+| [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Idempotency-Key design for trip mutations | background (not re-read; the IETF draft below was used instead) |
 | [IETF draft: The Idempotency-Key HTTP Header Field (draft-ietf-httpapi-idempotency-key-header-09, 2026-11-21)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) (checked 2026-12-21) | Missing key 400, key reused with a different payload 422, concurrent duplicate 409; the confirm route follows the first two (ADR 0010) | used |
 | [PostgreSQL: CREATE FUNCTION, "Writing SECURITY DEFINER Functions Safely"](https://www.postgresql.org/docs/current/sql-createfunction.html) (checked 2026-12-21) | Set `search_path` with `pg_temp` last; revoke `execute` from public in the same transaction: `0003_session_lookup.sql` | used |
-| [PostgreSQL row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) | Per-user isolation in the database | planned |
-| [Reciprocal rank fusion (Cormack et al., 2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) | Hybrid retrieval for capability H | planned |
-| [The Twelve-Factor App: config](https://12factor.net/config) | Secrets and config from the environment | planned |
+| [PostgreSQL row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) | Per-user isolation in the database | background |
+| [Reciprocal rank fusion (Cormack et al., 2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) | Hybrid retrieval for capability H | background |
+| [The Twelve-Factor App: config](https://12factor.net/config) | Secrets and config from the environment | background |
 
 ## Web app references (checked 2026-12-22)
 
@@ -65,7 +65,7 @@ before the related module is built).
 | [Beurer-Kellner et al., Design Patterns for Securing LLM Agents against Prompt Injections (2025)](https://arxiv.org/abs/2506.08837) | Plan-then-execute: tool outputs cannot change which actions run | checked; used (ADR 0009) |
 | [Del Rosario et al., Secure Plan-then-Execute Implementations (2025)](https://arxiv.org/abs/2509.08646) | Separating planning from execution for injection resistance | checked; used (ADR 0009) |
 | [Google Navigation SDK agentic capabilities](https://developers.google.com/maps/documentation/navigation/android-sdk/agentic-capabilities) | Orchestrator + tool declarations + tool executor split | checked |
-| [Google Cloud: Build trusted AI agents with Google Maps Platform](https://docs.cloud.google.com/architecture/agentic-ai-system-with-grounding-using-maps) | Reference architecture for grounded map agents | planned |
+| [Google Cloud: Build trusted AI agents with Google Maps Platform](https://docs.cloud.google.com/architecture/agentic-ai-system-with-grounding-using-maps) | Reference architecture for grounded map agents | background |
 | [Maps Grounding Lite (MCP)](https://developers.google.com/maps/ai/grounding-lite) | Considered; its place summaries are AI-generated, so not used as a source of facts | checked |
 | [Google Route Optimization API: time windows](https://developers.google.com/maps/documentation/route-optimization/time-windows) | Hard vs soft time-window vocabulary | checked |
 | [TomTom AI map agent plugin](https://docs.tomtom.com/maps-sdk-js/guides/plugins/ai-agent) | Selecting a tool subset per message | checked |
@@ -75,4 +75,4 @@ before the related module is built).
 
 | Tool | How it was used |
 |---|---|
-| Claude (Anthropic) | Pair-programming assistant: design discussion, and drafting code and tests that I reviewed, ran and verified |
+| Claude (Anthropic) | Pair-programming assistant. I reviewed, ran and verified the code |

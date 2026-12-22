@@ -12,8 +12,8 @@ often (Hao et al., NAACL 2025).
 
 ## Decision
 
-1. The model's only outputs are a **typed `TripIntent`** and **proposed tool calls**, both validated
-   with strict Zod schemas. The intent schema has no field for coordinates, durations or distances, and
+1. The model's only output is a **typed `TripIntent`**, validated with a strict Zod schema. It does not
+   choose tools: code does, from the intent (ADR 0009). The intent schema has no field for coordinates, durations or distances, and
    unknown fields are rejected rather than ignored.
 2. Places, coordinates, routes and travel times come only from the maps provider.
 3. Ordering, deadlines, detours and feasibility are computed in `packages/domain`. When constraints

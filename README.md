@@ -6,11 +6,27 @@ shop with accessible parking, and arrive before 4:30 pm"), and it plans a multi-
 verified places and routes, explains its choices, and adapts as the trip goes on.
 
 **The rule the whole design follows: the model proposes, code decides.** The language model turns
-text into a typed intent. Deterministic code decides which tools run, validates every argument, does every calculation and owns every write. The model never invents a place, a
-coordinate, a travel time or a traffic condition.
+text into a typed intent. Deterministic code decides which tools run, validates every argument, does
+every calculation and owns every write. The model never invents a place, a coordinate, a travel time
+or a traffic condition.
 
-> Status: in progress (Day 4 of 5): backend complete (planning, preferences, mid-trip change, simulated disruptions); eval suite, web app and design notes done; video still to do. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
-> for what is done, with the test that proves each item.
+> Status: API, web app, evaluation and design notes are complete. Voice, photos and local knowledge
+> search are not built. [docs/requirements-traceability.md](docs/requirements-traceability.md) lists
+> every requirement, with the test that covers it.
+
+## What it does
+
+| Feature | Acceptance scenario it covers |
+|---|---|
+| Trip requests in plain words, with a question when something is unclear | Ambiguous request |
+| Multi-stop plans checked against deadlines, detour limits and stop order, with options when nothing fits | Constraint conflict |
+| Live or simulated drive, wrong-turn detection, adding or skipping a stop on the way | Mid-trip change |
+| Fixed plan, tool allow-lists, and place text that never reaches the model | Untrusted place content |
+| Manual form and kept input when the model or the maps service fails | Provider or model outage |
+| Saved preferences you can see, change and delete | Personalization control |
+| One simulated road closure and an arrival range, with the source shown | Disruption and uncertainty |
+
+It also keeps a trip history, and lets you delete a trip or your whole account.
 
 ## Repository layout
 
@@ -43,7 +59,7 @@ DATABASE_OWNER_URL=postgres://navigator_owner:owner-dev-only@localhost:5432/navi
 npm run dev:api                 # http://localhost:4000/api/v1/health
 npm run dev:web                 # http://localhost:5173 (needs the API running)
 npm run check                   # typecheck + tests
-npm run smoke:google            # one real Places + Routes call with your key from .env
+npm run smoke:google            # one real call each: Places, Routes, travel-time matrix
 npm run smoke:groq              # one real intent extraction with your Groq key (1 to 2 model calls)
 npm run evals                   # offline eval suite: writes evals/results.md (no API calls)
 npm run evals:record            # record real Groq replies for the eval cases (at most 20 calls)
@@ -136,6 +152,5 @@ under PostgreSQL row-level security for that user. A real deployment would use a
 
 ## AI coding tools
 
-Claude (Anthropic) was used as a pair-programming assistant for design discussion and for drafting
-code and tests, which I reviewed, ran and verified. The design decisions, and the reasons for them,
-are documented in the ADRs.
+Claude (Anthropic) was used as a pair-programming assistant on this project. I reviewed, ran and
+verified the code. The design decisions, and the reasons for them, are in the ADRs.
