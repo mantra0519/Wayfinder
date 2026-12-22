@@ -48,6 +48,8 @@ before the related module is built).
 | Source | Used for | Status |
 |---|---|---|
 | [Google Maps Platform service specific terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) | Sections 15 and 20: Places and Routes results may not be used with a non-Google map, but may be shown without a map (ADR 0014) | used |
+| [Google Maps Platform service specific terms](https://cloud.google.com/maps-platform/terms/maps-service-terms), 15.3 and 20.3 | Latitude and longitude may be cached for at most 30 days (security note) | used |
+| [Groq: Your Data](https://console.groq.com/docs/your-data) | What Groq keeps from requests, and the Zero Data Retention setting (security note) | used |
 | [OpenFreeMap](https://openfreemap.org) | Free OpenStreetMap vector tiles, OpenMapTiles schema, attribution | used |
 | [NN/g: Bottom sheets](https://www.nngroup.com/articles/bottom-sheet/) | A sheet that keeps the map usable on phones | search summary only |
 | [Android for Cars: navigation template](https://developer.android.com/design/ui/cars/guides/templates/navigation-template) | Full-screen dark map with separate guidance | search summary only |
