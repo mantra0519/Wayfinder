@@ -47,6 +47,19 @@ describe("WayfinderClient", () => {
     expect(new Set(seen.map((s) => s.headers["idempotency-key"]))).toEqual(new Set(["confirm-p1"]));
   });
 
+  it("deletes the account it is signed in as, and never signs in to do it", async () => {
+    const tokens = memoryTokens("a");
+    const ok = server({ "DELETE /me": [[204, null]] });
+    await new WayfinderClient(tokens, ok.fetcher).deleteAccount();
+    expect(tokens.get()).toBeNull();
+    await new WayfinderClient(tokens, ok.fetcher).deleteAccount(); // never signed in: nothing to delete
+    expect(ok.seen).toHaveLength(1);
+
+    const ended = server({ "DELETE /me": [[401, { error: { message: "no" } }]] });
+    await expect(new WayfinderClient(memoryTokens("old"), ended.fetcher).deleteAccount()).rejects.toThrow("session has ended");
+    expect(ended.seen).toHaveLength(1);
+  });
+
   it("shows the server's own message, and a plain one when the server or its answer is wrong", async () => {
     const conflict = server({ "POST /proposals/p1/confirm": [[409, { error: { message: "This proposal has expired." } }]] });
     await expect(new WayfinderClient(memoryTokens("a"), conflict.fetcher).confirm("p1")).rejects.toThrow("This proposal has expired.");

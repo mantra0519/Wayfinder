@@ -102,6 +102,20 @@ export class WayfinderClient {
     await this.call("DELETE", "/preferences", z.null());
   }
 
+  /** Deletes this user. It never signs in first: that would make a new user and delete the wrong one. */
+  async deleteAccount(): Promise<void> {
+    if (this.tokens.get() === null) return; // nothing was ever saved from this browser
+    try {
+      await this.call("DELETE", "/me", z.null(), {}, true);
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) {
+        throw new ApiFailure("Your demo session has ended, so this account can't be deleted from here.", 401);
+      }
+      throw error;
+    }
+    this.tokens.set(null);
+  }
+
   private async call<T>(
     method: string,
     path: string,

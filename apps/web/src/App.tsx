@@ -62,6 +62,7 @@ export function App() {
   const [picking, setPicking] = useState(false);
   const [originProblem, setOriginProblem] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState<Active | null>(null);
   const [running, setRunning] = useState(false);
@@ -102,6 +103,7 @@ export function App() {
     const controller = new AbortController();
     request.current = controller;
     setProblem(null);
+    setNotice(null);
     setPanel(null);
     setStage({ at: "planning" });
     try {
@@ -190,6 +192,17 @@ export function App() {
     setStage({ at: "ask" });
   }
 
+  /** Nothing of the deleted user stays on screen. The next plan or save starts a new demo user. */
+  function forgetUser() {
+    request.current?.abort();
+    request.current = null;
+    endDrive();
+    setText("");
+    setOrigin(null);
+    setPanel(null);
+    setNotice("Your account and everything in it was deleted.");
+  }
+
   const originProps = {
     origin, locating, picking, problem: originProblem,
     onLocate: () => {
@@ -249,7 +262,7 @@ export function App() {
         />
       );
     }
-    if (panel === "preferences") return <PreferencesPanel client={client} />;
+    if (panel === "preferences") return <PreferencesPanel client={client} onAccountDeleted={forgetUser} />;
     switch (stage.at) {
       case "ask":
         return <AskView {...originProps} text={text} onText={setText} onPlan={() => planText(text)} onManual={() => setStage({ at: "manual", message: null })} />;
@@ -337,6 +350,7 @@ export function App() {
       <Console phone={phone} snap={snap} onSnap={setSnap} panel={panel} onPanel={(next) => { setPanel(next); if (next && phone) setSnap("full"); }} viewKey={viewKey}>
         {offline && <p className="notice bad" role="alert" style={{ marginBottom: 16 }}>Can't reach the server. Trying again every few seconds.</p>}
         {problem && <p className="notice bad" role="alert" style={{ marginBottom: 16 }}>{problem}</p>}
+        {notice && !panel && <p className="notice" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
         <div>{view()}</div>
       </Console>
       {shown && <Dash proposal={shown} timeZone={timeZone} drive={following ? driveState : null} />}

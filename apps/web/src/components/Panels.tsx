@@ -69,7 +69,42 @@ export function TripsPanel({ client, timeZone, canOpen, busy, onOpen, onDeleted 
   );
 }
 
-export function PreferencesPanel({ client }: { client: WayfinderClient }) {
+/** Everything this user has, gone in one step, after a second question. */
+function DeleteAccount({ client, onDeleted }: { client: WayfinderClient; onDeleted: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function remove() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await client.deleteAccount();
+      onDeleted();
+    } catch (e) {
+      setProblem(messageOf(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="stack" aria-labelledby="your-data">
+      <h3 id="your-data">Your data</h3>
+      <p>Deleting your account removes your trips, plans and preferences for good.</p>
+      {problem && <p className="notice bad" role="alert">{problem}</p>}
+      {asking ? (
+        <div className="row" role="group" aria-label="Delete your account?">
+          <button type="button" className="plain danger" disabled={busy} onClick={() => void remove()}>Delete everything</button>
+          <button type="button" className="plain" autoFocus disabled={busy} onClick={() => setAsking(false)}>Keep it</button>
+        </div>
+      ) : (
+        <div className="row"><button type="button" className="plain danger" onClick={() => setAsking(true)}>Delete my account</button></div>
+      )}
+    </section>
+  );
+}
+
+export function PreferencesPanel({ client, onAccountDeleted }: { client: WayfinderClient; onAccountDeleted: () => void }) {
   const [saved, setSaved] = useState<SavedPreference[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState("");
@@ -143,11 +178,12 @@ export function PreferencesPanel({ client }: { client: WayfinderClient }) {
               </div>
             </form>
             <div className="row" style={{ alignItems: "center" }}>
-              {saved.length > 0 && <button type="button" className="plain danger" disabled={busy} onClick={() => void change(() => client.deleteAllPreferences(), "All preferences deleted")}>Delete all</button>}
+              {saved.length > 0 && <button type="button" className="plain danger" disabled={busy} onClick={() => void change(() => client.deleteAllPreferences(), "All preferences deleted")}>Delete all preferences</button>}
               <span className="hint" role="status">{said}</span>
             </div>
           </>
         )}
+        <DeleteAccount client={client} onDeleted={onAccountDeleted} />
       </div>
     </>
   );
