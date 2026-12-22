@@ -97,6 +97,7 @@ All under `/api/v1`. Request bodies are checked by the Zod schemas in
 | `GET /trips`, `GET /trips/:id`, `DELETE /trips/:id` | Trip history: list, view, delete for good | bearer |
 | `POST /trips/:id/replan` | Change a saved trip on the way: `{ "baseVersion", "origin", "timeZone", "visitedStops", "change" }` (add a stop, drop one, or plan again from here). Keeps the deadline; confirming updates the trip only if it is still at `baseVersion` (else 409) | bearer |
 | `GET /preferences`, `PUT /preferences/:key`, `DELETE /preferences/:key`, `DELETE /preferences` | Saved preferences (avoid tolls or highways, a detour cap, accessibility needs): view, set, delete one, delete all | bearer |
+| `DELETE /me` | Delete the signed-in user and everything they own, for good | bearer |
 
 Every planning answer is a `PlanOutcome` with a `kind`: `proposal`, `clarify` (with place
 options), `conflict` (explanation plus options), or `fallback` (the user's text is kept for manual

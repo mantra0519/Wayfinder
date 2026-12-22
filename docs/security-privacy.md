@@ -8,17 +8,18 @@ What Wayfinder collects, who sees it, how it is protected, and what is still mis
 
 | Data | Where it is kept | For how long |
 |---|---|---|
-| Display name (the app sends "Demo driver") | Database | No automatic removal |
-| Sign-in token | Browser `localStorage`. The database keeps only its SHA-256 hash | Valid for 7 days. The hash row stays |
+| Display name (the app sends "Demo driver") | Database | Until you delete your account |
+| Sign-in token | Browser `localStorage`. The database keeps only its SHA-256 hash | Valid for 7 days. The hash is removed within an hour of ending, while the API runs |
 | The words you type | Not stored, but the typed request made from them is, inside a proposal | See the next row |
-| Proposals: places, times, typed request, and **the exact start position** | Database | Can be confirmed for 30 minutes. The row stays until its trip is deleted, or for good if it was never saved |
+| Proposals: places, times, typed request, and the start rounded to about 100 m | Database | Can be confirmed for 30 minutes. Removed about a day later if never saved, otherwise with its trip |
 | Saved trips | Database. The start is rounded to about 100 m, and stops keep their exact place | Until you delete them |
 | Preferences, which can include accessibility needs | Database | Until you delete them |
+| Confirm keys, which stop a double save | Database | About a day |
 | Live position while driving | Browser tab only | Gone when the tab closes |
 
 The server never receives a position trail. A position is sent only as the start of a plan, including
-when a wrong turn or a change to a trip asks for a new one. The route line is not stored, because it
-begins at the exact start.
+when a wrong turn or a change to a trip asks for a new one. The exact start is used to
+plan and is never stored, and neither is the route line, because it begins there.
 
 ## Who else sees it
 
@@ -37,7 +38,8 @@ begins at the exact start.
 
 - **A trip:** removed for good, with its stops and the proposals linked to it. The app asks twice.
 - **Preferences:** one at a time, or all together. A deleted preference stops applying on the next plan.
-- **An account:** not possible in the app or the API yet.
+- **Your account:** under Preferences, or `DELETE /me`. Removes your trips, proposals, preferences and
+  sign-ins for good. The app asks twice.
 
 ## Prompt injection
 
@@ -103,6 +105,7 @@ restrict the key to the Places and Routes APIs.
 |---|---|
 | Users can't see each other's data, and the app login can't change the schema | `packages/db/test/rowSecurity.integration.test.ts`, against real PostgreSQL |
 | Saved start is rounded, the route line is not stored, and delete is permanent | `packages/db/test/storeContract.ts` |
+| Only a rounded start is stored, expired rows are removed, and deleting an account leaves other users alone | `storeContract.ts`, `forStorage.test.ts` and `pgStore.integration.test.ts` in `packages/db/test`, and `apps/api/test/account.test.ts` |
 | Tools outside the allow-list and bad arguments are refused | `packages/ai/test/toolRegistry.test.ts` |
 | Hostile place text is ignored and never shown | `packages/ai/test/planTrip.test.ts`, `evals/results.md` |
 | Secrets and exact positions stay out of logs | `packages/observability/test/redact.test.ts` |
@@ -116,21 +119,18 @@ The database tests ran on a local PostgreSQL. They are skipped in CI.
 
 In the order to fix it before real users:
 
-1. **Exact start kept in proposals.** Only the rounded value is needed after planning, so the exact one
-   should not be stored.
-2. **No clean-up job.** Expired proposals, old sessions and used confirm keys stay in the database.
-3. **No account deletion, data export or sign-out.** The tables already cascade from the user, but nothing
-   calls it.
-4. **Real sign-in**, with an HttpOnly cookie in place of `localStorage`, which any script on the page could
-   read.
-5. **HTTPS and browser security headers** such as a Content Security Policy. Neither is set up here.
-6. **Google's storage rule.** Its terms allow latitude and longitude to be cached for 30 days at most.
+1. **Real sign-in**, with an HttpOnly cookie in place of `localStorage`, which any script on the page could
+   read. Until then, a demo user whose session has ended can't return, so the trips they left stay in the
+   database out of reach.
+2. **No data export or sign-out.**
+3. **HTTPS and browser security headers** such as a Content Security Policy. Neither is set up here.
+4. **Google's storage rule.** Its terms allow latitude and longitude to be cached for 30 days at most.
    Trips saved with Google data keep them until deleted. Storing the place ID and looking the position up
    again would fix this.
-7. **Accessibility needs are sensitive.** They rely on the same protection as other rows, with no extra
+5. **Accessibility needs are sensitive.** They rely on the same protection as other rows, with no extra
    encryption or consent text.
-8. **No audit trail.** The tables for it exist but are not written.
-9. **Shared limits.** Rate limits and the model budget are in memory. They reset on restart, and a new demo
+6. **No audit trail.** The tables for it exist but are not written.
+7. **Shared limits.** Rate limits and the model budget are in memory. They reset on restart, and a new demo
    session gets a new planning allowance.
 
 ## Sources
