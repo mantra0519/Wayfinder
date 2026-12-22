@@ -43,6 +43,17 @@ before the related module is built).
 | [Reciprocal rank fusion (Cormack et al., 2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) | Hybrid retrieval for capability H | planned |
 | [The Twelve-Factor App: config](https://12factor.net/config) | Secrets and config from the environment | planned |
 
+## Web app references (checked 2026-12-22)
+
+| Source | Used for | Status |
+|---|---|---|
+| [Google Maps Platform service specific terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) | Sections 15 and 20: Places and Routes results may not be used with a non-Google map, but may be shown without a map (ADR 0014) | used |
+| [OpenFreeMap](https://openfreemap.org) | Free OpenStreetMap vector tiles, OpenMapTiles schema, attribution | used |
+| [NN/g: Bottom sheets](https://www.nngroup.com/articles/bottom-sheet/) | A sheet that keeps the map usable on phones | search summary only |
+| [Android for Cars: navigation template](https://developer.android.com/design/ui/cars/guides/templates/navigation-template) | Full-screen dark map with separate guidance | search summary only |
+| [Pentagram: Rivian](https://www.pentagram.com/work/rivian/story), [Android Authority: Polestar maps](https://www.androidauthority.com/google-maps-custom-design-elements-polestar-3564135) | One accent colour and strong numerals in a car display | search summary only |
+| [Overpass (Fontsource)](https://fontsource.org/fonts/overpass) | Typeface based on highway signs, bundled with the app | used |
+
 ## Similar work and research (checked 2026-12-19)
 
 | Source | Idea we take | Status |

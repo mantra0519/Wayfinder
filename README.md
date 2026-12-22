@@ -10,7 +10,7 @@ text into a typed intent and proposes tool calls. Deterministic code validates e
 every tool, does every calculation and owns every write. The model never invents a place, a
 coordinate, a travel time or a traffic condition.
 
-> Status: in progress (Day 4 of 5): backend complete (planning, preferences, mid-trip change, simulated disruptions) and eval suite built and tested, web app not started. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
+> Status: in progress (Day 4 of 5): backend complete (planning, preferences, mid-trip change, simulated disruptions) eval suite and web app built; design notes and video still to do. See [docs/requirements-traceability.md](docs/requirements-traceability.md)
 > for what is done, with the test that proves each item.
 
 ## Repository layout
@@ -18,6 +18,7 @@ coordinate, a travel time or a traffic condition.
 ```
 apps/
   api/            Express 5 REST API: composition root, routes, auth, rate limits, idempotent confirm
+  web/            React, Vite and MapLibre: planning, map, arrival gauge, live drive, trips, preferences
 packages/
   contracts/      Zod schemas shared by the API, the web app and the model's structured output
   domain/         Pure planning logic with no I/O (geometry, off-route detection, solver)
@@ -43,12 +44,17 @@ cp .env.example .env            # then fill in your own keys; .env is never comm
 npm run db:up                   # PostgreSQL 17 with pgvector, in Docker
 DATABASE_OWNER_URL=postgres://navigator_owner:owner-dev-only@localhost:5432/navigator npm run db:migrate
 npm run dev:api                 # http://localhost:4000/api/v1/health
+npm run dev:web                 # http://localhost:5173 (needs the API running)
 npm run check                   # typecheck + tests
 npm run smoke:google            # one real Places + Routes call with your key from .env
 npm run smoke:groq              # one real intent extraction with your Groq key (1 to 2 model calls)
 npm run evals                   # offline eval suite: writes evals/results.md (no API calls)
 npm run evals:record            # record real Groq replies for the eval cases (at most 20 calls)
 ```
+
+The web app shows simulated places on an OpenStreetMap map. With `MAPS_PROVIDER=google` it draws the
+route with no street map underneath, because Google's terms do not allow its results on another
+company's map (ADR 0014). "Demo start" and the simulated drive show the whole flow from anywhere.
 
 To run the API with no database at all: `STORE=memory`. The defaults are the simulated St.
 John's places (`MAPS_PROVIDER=fixture`) and the fake model (`MODEL_PROVIDER=fake`), which answers
@@ -88,7 +94,7 @@ All under `/api/v1`. Request bodies are checked by the Zod schemas in
 | `GET /health` | Database check and which providers and store are in use | none |
 | `POST /sessions` | Demo sign-in: `{ "displayName" }` gives a bearer token (off in production) | none |
 | `POST /plans` | `{ "text", "origin", "timeZone" }`: one model call, then planning in code | bearer |
-| `POST /plans/replan` | `{ "intent", "origin", "timeZone", "destinationPlaceId?", "option?" }`: answer a question or pick a conflict option, no model call | bearer |
+| `POST /plans/replan` | `{ "intent", "origin", "timeZone", "destinationPlaceId?", "option?" }` (`option` is one change or up to three together): answer a question or pick a conflict option, no model call | bearer |
 | `GET /proposals/:id` | A stored proposal (pending for 30 minutes) | bearer |
 | `POST /proposals/:id/confirm` | Save the trip. Needs an `Idempotency-Key` header; a retry gets the same trip | bearer |
 | `GET /trips`, `GET /trips/:id`, `DELETE /trips/:id` | Trip history: list, view, delete for good | bearer |

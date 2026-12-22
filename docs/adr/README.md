@@ -18,3 +18,4 @@ Format adapted from Michael Nygard's ADRs (see `docs/references.md`).
 | [0011](0011-evals-recorded-replays.md) | Evals: a golden set scored in code, real model replies recorded once and replayed in CI | Accepted |
 | [0012](0012-preferences-and-mid-trip-change.md) | Saved preferences applied in code; mid-trip changes confirmed against the trip's version | Accepted |
 | [0013](0013-simulated-disruptions-and-arrival-range.md) | Simulated disruptions counted before solving; an arrival range from fixed assumptions | Accepted |
+| [0014](0014-web-app-map-and-live-drive.md) | Web app: our own map style, no street map under Google data, tracking in the browser | Accepted |

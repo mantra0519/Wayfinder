@@ -21,3 +21,4 @@ jobs:
       # Typecheck and every test, the eval suite included. No secrets: the evals replay recorded
       # model replies and use simulated places, and fail if evals/results.md is out of date.
       - run: npm run check
+      - run: npm run build:web
