@@ -8,5 +8,6 @@
     "evals/src",
     "evals/test",
     "vitest.config.ts"
-  ]
+  ],
+  "exclude": ["apps/web"]
 }
