@@ -1,5 +1,6 @@
 import { createLogger } from "@wayfinder/observability";
 import { createApp } from "./app.ts";
+import { startCleanup } from "./cleanup.ts";
 import { composeDependencies } from "./compose.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 
@@ -19,9 +20,11 @@ const deps = composeDependencies(config, logger);
 const server = createApp(deps).listen(config.PORT, () => {
   logger.info({ port: config.PORT, maps: config.mapsProvider, model: config.modelProvider, store: config.STORE }, "api listening");
 });
+const stopCleanup = startCleanup(deps.store, logger);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
+    stopCleanup();
     server.close(() => void deps.close().finally(() => process.exit(0)));
   });
 }

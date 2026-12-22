@@ -6,6 +6,7 @@ import { requireUser } from "./middleware/auth.ts";
 import { errorHandler, notFound } from "./middleware/errorHandler.ts";
 import { rateLimitPerUser, type RateLimitOptions } from "./middleware/rateLimit.ts";
 import { requestContext } from "./middleware/requestContext.ts";
+import { accountRouter } from "./routes/account.ts";
 import { healthRouter, type HealthDependencies } from "./routes/health.ts";
 import { plansRouter } from "./routes/plans.ts";
 import { preferencesRouter } from "./routes/preferences.ts";
@@ -56,6 +57,7 @@ export function createApp(deps: AppDependencies): Express {
   api.use(proposalsRouter({ store: deps.store, clock, auth }));
   api.use(tripsRouter({ store: deps.store, auth }));
   api.use(preferencesRouter({ store: deps.store, auth, clock }));
+  api.use(accountRouter({ store: deps.store, auth }));
 
   app.use("/api/v1", api);
   app.use(notFound);
