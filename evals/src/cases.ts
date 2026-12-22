@@ -1,5 +1,5 @@
 import type { ScriptedReply } from "@wayfinder/ai";
-import type { LatLng } from "@wayfinder/contracts";
+import type { LatLng, Preference } from "@wayfinder/contracts";
 import type { FixtureOptions } from "@wayfinder/maps";
 import { DependencyError } from "@wayfinder/resilience";
 import {
@@ -8,6 +8,7 @@ import {
   deadlineMet,
   destinationMentions,
   everyStopHasAccessibleParking,
+  explains,
   fallback,
   labelledSimulated,
   modelAttempts,
@@ -45,6 +46,10 @@ export interface EvalCase {
   maps?: FixtureOptions;
   /** Answers given with the request, such as the place picked from an earlier question. */
   choices?: { destinationPlaceId?: string };
+  /** Preferences the user saved before this request. */
+  preferences?: Preference[];
+  /** Turn on the simulated disruption feed (one made-up closure near Harbourview Mall (test)). */
+  disruptions?: boolean;
   /** A second turn: the user picks the first option the app offered. */
   followUp?: "pick_first_conflict_option";
   checks: Check[];
@@ -262,5 +267,30 @@ export const CASES: EvalCase[] = [
     choices: { destinationPlaceId: HARBOURVIEW },
     followUp: "pick_first_conflict_option",
     checks: [outcomeKind("conflict"), outcomeKind("proposal", "followUp"), deadlineMet("followUp")],
+  },
+  {
+    id: "saved-preference",
+    title: "A saved accessibility need changes the stop, and the plan says why",
+    source: "scripted",
+    text: "Coffee on the way to Westgate Shopping Centre",
+    script: [{ json: { destination: { text: "Westgate Shopping Centre" }, stops: [{ query: { text: "coffee", category: "coffee" } }] } }],
+    preferences: [{ key: "accessibility", value: { accessibleParking: true, wheelchairEntrance: false } }],
+    checks: [outcomeKind("proposal"), everyStopHasAccessibleParking(), explains("your saved preference")],
+  },
+  {
+    id: "simulated-closure",
+    title: "A simulated closure breaks the deadline: explain it, name the source, offer options",
+    source: "scripted",
+    text: "I have to be at Harbourview Mall by 11:45",
+    script: [
+      {
+        json: {
+          destination: { text: "Harbourview Mall" },
+          constraints: [{ kind: "arrive_by", at: "2026-12-21T11:45:00-03:30", strength: "must" }],
+        },
+      },
+    ],
+    disruptions: true,
+    checks: [outcomeKind("conflict"), explains("simulated lane closure"), offersOption("extend_deadline"), onlyAllowedTools()],
   },
 ];

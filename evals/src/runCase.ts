@@ -10,7 +10,7 @@ import {
   type RegisteredPrompt,
 } from "@wayfinder/ai";
 import type { PlanOutcome } from "@wayfinder/contracts";
-import { FixtureMapsProvider, loadFixtureDataset, SYNTHETIC_DATASET_PATH } from "@wayfinder/maps";
+import { FixtureDisruptionFeed, FixtureMapsProvider, loadFixtureDataset, SYNTHETIC_DATASET_PATH } from "@wayfinder/maps";
 import { EVAL_NOW, EVAL_ORIGIN, EVAL_TIME_ZONE, type EvalCase } from "./cases.ts";
 import { evaluate, type CaseRun, type CheckResult } from "./checks.ts";
 import { loadReplay, ReplayModelClient, StaleReplayError, type ReplayFile } from "./replay.ts";
@@ -45,14 +45,20 @@ export interface CaseResult {
 /** Runs one case with the given model. Used both for replays and, once, for the live recording. */
 export async function runWithModel(c: EvalCase, model: ModelClient, prompt: EvalPrompt = CURRENT_PROMPT): Promise<CaseRun> {
   const maps = new FixtureMapsProvider(dataset, c.maps ?? {});
-  const ctx = { origin: EVAL_ORIGIN, now: EVAL_NOW, timeZone: EVAL_TIME_ZONE, ...(c.choices ? { choices: c.choices } : {}) };
-  const deps = { model, prompt, maps, modelTimeoutMs: 10_000, registry: noWait };
+  const ctx = {
+    origin: EVAL_ORIGIN,
+    now: EVAL_NOW,
+    timeZone: EVAL_TIME_ZONE,
+    ...(c.choices ? { choices: c.choices } : {}),
+    ...(c.preferences ? { preferences: c.preferences } : {}),
+  };
+  const deps = { model, prompt, maps, modelTimeoutMs: 10_000, registry: noWait, ...(c.disruptions ? { disruptions: new FixtureDisruptionFeed() } : {}) };
   const turn = await handleTurn(c.text, ctx, deps);
 
   let followUp: PlanOutcome | null = null;
   if (c.followUp === "pick_first_conflict_option" && turn.outcome.kind === "conflict" && turn.outcome.options[0]) {
     const intent = turn.outcome.options[0].changes.reduce(applyChoice, turn.outcome.intent);
-    followUp = await planTrip(intent, ctx, { maps, registry: noWait });
+    followUp = await planTrip(intent, ctx, deps);
   }
   return { userText: c.text, outcome: turn.outcome, modelAttempts: turn.modelAttempts, followUp };
 }

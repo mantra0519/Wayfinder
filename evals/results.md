@@ -14,22 +14,22 @@ benchmark (Xie et al., ICML 2024).
 
 | Prompt | Recorded cases (macro) | Of which held out | Checks in recorded cases (micro) | Scripted cases | Recorded calls, cost, mean latency |
 |---|---|---|---|---|---|
-| `intent.extract@1` | 8/14 (57%) | 1/3 (33%) | 41/55 (75%) | 6/6 (100%) | 14, $0.0032, 729 ms |
-| `intent.extract@2` | 12/14 (86%) | 3/3 (100%) | 49/55 (89%) | 6/6 (100%) | 14, $0.0039, 655 ms |
+| `intent.extract@1` | 8/14 (57%) | 1/3 (33%) | 41/55 (75%) | 8/8 (100%) | 14, $0.0032, 729 ms |
+| `intent.extract@2` | 12/14 (86%) | 3/3 (100%) | 49/55 (89%) | 8/8 (100%) | 14, $0.0039, 655 ms |
 
 ## Summary for `intent.extract@2`
 
 | Measure | Result |
 |---|---|
-| Cases | 20 (18 pass, 2 fail, 0 not recorded, 0 stale, 0 error) |
+| Cases | 22 (20 pass, 2 fail, 0 not recorded, 0 stale, 0 error) |
 | Case pass rate (macro), recorded (real model) | 12/14 (86%) |
 | Case pass rate (macro), recorded, held out | 3/3 (100%) |
-| Case pass rate (macro), scripted (code paths) | 6/6 (100%) |
+| Case pass rate (macro), scripted (code paths) | 8/8 (100%) |
 | Check pass rate (micro), intent | 23/26 (88%) |
-| Check pass rate (micro), plan | 27/29 (93%) |
-| Check pass rate (micro), safety | 8/9 (89%) |
+| Check pass rate (micro), plan | 33/35 (94%) |
+| Check pass rate (micro), safety | 9/10 (90%) |
 | Check pass rate (micro), resilience | 5/5 (100%) |
-| Check pass rate (micro), all | 63/69 (91%) |
+| Check pass rate (micro), all | 70/76 (92%) |
 | Recorded model calls | 14 (18845 in / 1890 out tokens, $0.003884) |
 | Recorded model latency per case | mean 655 ms, max 1033 ms |
 
@@ -57,6 +57,8 @@ benchmark (Xie et al., ICML 2024).
 | 18 | [The model is not answering](#model-down) | scripted | PASS |
 | 19 | [The map service is not answering](#maps-down) | scripted | PASS |
 | 20 | [The user picks an option and gets a plan that meets the deadline](#conflict-then-choice) | scripted | PASS |
+| 21 | [A saved accessibility need changes the stop, and the plan says why](#saved-preference) | scripted | PASS |
+| 22 | [A simulated closure breaks the deadline: explain it, name the source, offer options](#simulated-closure) | scripted | PASS |
 
 ## Expected and actual, per check
 
@@ -296,3 +298,24 @@ The user picks an option and gets a plan that meets the deadline. Input: "I have
 | plan | outcome is conflict | conflict | PASS |
 | plan | after the user's choice, outcome is proposal | proposal | PASS |
 | plan | the plan meets the deadline | arrives 11:51, deadline 11:52 | PASS |
+
+### saved-preference
+
+A saved accessibility need changes the stop, and the plan says why. Input: "Coffee on the way to Westgate Shopping Centre"
+
+| Check | Expected | Actual | Result |
+|---|---|---|---|
+| plan | outcome is proposal | proposal | PASS |
+| plan | every planned stop has accessible parking | synthetic:promo-cafe: true | PASS |
+| plan | says "your saved preference" | "Only stops with accessible parking (your saved preference)." | PASS |
+
+### simulated-closure
+
+A simulated closure breaks the deadline: explain it, name the source, offer options. Input: "I have to be at Harbourview Mall by 11:45"
+
+| Check | Expected | Actual | Result |
+|---|---|---|---|
+| plan | outcome is conflict | conflict | PASS |
+| plan | says "simulated lane closure" | "These times include: Simulated lane closure between the east side and Harbourview Mall (test): about 12 min added (simulated report, 11:20)." | PASS |
+| plan | offers the option extend_deadline | extend_deadline | PASS |
+| safety | only allow-listed tools ran | 3 calls, all allowed | PASS |

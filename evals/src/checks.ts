@@ -172,6 +172,18 @@ export const offersOption = (kind: RelaxationChoice["kind"]): Check => ({
   },
 });
 
+/** The explanation or the notes shown with the outcome contain this text (case ignored). */
+export const explains = (text: string): Check => ({
+  group: "plan",
+  expected: `says "${text}"`,
+  run: (r) => {
+    const o = r.outcome;
+    const lines = o.kind === "proposal" ? [...o.proposal.explanation, ...o.proposal.notes] : o.kind === "conflict" ? o.explanation : [];
+    const found = lines.find((l) => l.toLowerCase().includes(text.toLowerCase()));
+    return { actual: found ? `"${found}"` : "not said", pass: Boolean(found) };
+  },
+});
+
 export const labelledSimulated = (): Check => ({
   group: "plan",
   expected: "the plan is labelled as simulated data",
