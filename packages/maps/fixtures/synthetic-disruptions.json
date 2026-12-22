@@ -1,0 +1,14 @@
+{
+  "label": "SYNTHETIC TEST DATA: made-up road disruptions near the fictional St. John's test places. Not real reports.",
+  "disruptions": [
+    {
+      "id": "sim-closure-1",
+      "kind": "closure",
+      "title": "Simulated lane closure between the east side and Harbourview Mall (test)",
+      "location": { "lat": 47.5625, "lng": -52.7400 },
+      "radiusMeters": 300,
+      "delayMinutes": 12,
+      "reportedMinutesAgo": 10
+    }
+  ]
+}
