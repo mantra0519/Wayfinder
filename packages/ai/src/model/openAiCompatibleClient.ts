@@ -80,9 +80,23 @@ export class OpenAiCompatibleClient implements ModelClient {
       const aborted = error instanceof Error && error.name === "AbortError";
       throw new DependencyError("model", aborted ? "timeout" : "unavailable", "the model provider could not be reached");
     }
+    const inputChars = request.messages.reduce((sum, m) => sum + m.content.length, 0);
     if (!response.ok) {
       const retryAfter = Number(response.headers.get("retry-after"));
-      const reason = await this.providerReason(response);
+      const error = await this.providerError(response);
+      // Groq checks strict output itself and answers 400 when the model's JSON breaks the schema,
+      // with the model's text in `failed_generation`. That is a bad answer, not an outage: hand the
+      // text back (untrusted, like any reply) so the caller's validation and one repair can run.
+      if (response.status === 400 && error.code === "json_validate_failed" && typeof error.failedGeneration === "string") {
+        const text = error.failedGeneration;
+        return {
+          text,
+          usage: { inputTokens: Math.ceil(inputChars / 3), outputTokens: Math.ceil(text.length / 3) },
+          model: this.model,
+          latencyMs: this.clock() - started,
+        };
+      }
+      const reason = error.message;
       throw new DependencyError(
         "model",
         failureKindForStatus(response.status),
@@ -94,7 +108,6 @@ export class OpenAiCompatibleClient implements ModelClient {
     if (!parsed.success) throw new DependencyError("model", "invalid_response", "the model provider returned an unexpected shape");
 
     const text = parsed.data.choices[0]!.message.content ?? "";
-    const inputChars = request.messages.reduce((sum, m) => sum + m.content.length, 0);
     // If a server leaves usage out, over-estimate (3 characters per token) so budgets stay safe.
     const usage = parsed.data.usage
       ? { inputTokens: parsed.data.usage.prompt_tokens, outputTokens: parsed.data.usage.completion_tokens }
@@ -105,11 +118,16 @@ export class OpenAiCompatibleClient implements ModelClient {
   /**
    * The provider's own error message (e.g. why a schema was rejected), so failures can be fixed.
    * It is shortened, run through redaction, and the key is removed in case the provider echoes it.
+   * `failedGeneration` is the model's rejected output, kept whole: it is returned as a reply, never logged.
    */
-  private async providerReason(response: Response): Promise<string> {
+  private async providerError(response: Response): Promise<{ message: string; code?: string; failedGeneration?: string }> {
     const body = await response.json().catch(() => undefined);
-    const message = (body as { error?: { message?: unknown } } | undefined)?.error?.message;
-    if (typeof message !== "string") return "";
-    return redactString(message.split(this.options.apiKey).join("[REDACTED]")).slice(0, 300);
+    const error = (body as { error?: { message?: unknown; code?: unknown; failed_generation?: unknown } } | undefined)?.error;
+    const message = typeof error?.message === "string" ? redactString(error.message.split(this.options.apiKey).join("[REDACTED]")).slice(0, 300) : "";
+    return {
+      message,
+      ...(typeof error?.code === "string" ? { code: error.code } : {}),
+      ...(typeof error?.failed_generation === "string" ? { failedGeneration: error.failed_generation } : {}),
+    };
   }
 }

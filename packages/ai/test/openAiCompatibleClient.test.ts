@@ -90,6 +90,25 @@ describe("OpenAiCompatibleClient", () => {
     expect(error.message.length).toBeLessThan(400);
   });
 
+  it("returns the model's own text when the provider's schema check rejects it, so it can be repaired", async () => {
+    const generated = '{"constraints":[{"kind":"arrive_by","at":"2026-12-21T17:00-03:30"}]}';
+    const { fetchFn, calls } = scriptedFetch([
+      {
+        status: 400,
+        body: { error: { message: "Generated JSON does not match the expected schema.", type: "invalid_request_error", code: "json_validate_failed", failed_generation: generated } },
+      },
+    ]);
+    const client = new OpenAiCompatibleClient({ apiKey: KEY, fetchFn, sleeper: noWait });
+    const response = await client.completeJson(request);
+    expect(response.text).toBe(generated);
+    expect(response.usage.outputTokens).toBe(Math.ceil(generated.length / 3)); // not reported: over-estimated
+    expect(calls).toHaveLength(1); // not retried: the same request would fail the same way
+
+    const other = scriptedFetch([{ status: 400, body: { error: { message: "bad request", code: "invalid_request" } } }]);
+    const error = (await new OpenAiCompatibleClient({ apiKey: KEY, fetchFn: other.fetchFn, sleeper: noWait }).completeJson(request).catch((e: Error) => e)) as Error;
+    expect(error.message).toContain("400: bad request");
+  });
+
   it("gives up after one retry on a lasting outage", async () => {
     const { fetchFn, calls } = scriptedFetch([{ status: 503, body: {} }, { status: 503, body: {} }, ok("{}")]);
     const client = new OpenAiCompatibleClient({ apiKey: KEY, fetchFn, sleeper: noWait });
