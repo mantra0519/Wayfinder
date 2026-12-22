@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { LatLng, PlanProposal, TripIntent } from "@wayfinder/contracts";
+import { Preference, type LatLng, type PlanProposal, type PreferenceKey, type SavedPreference, type TripIntent } from "@wayfinder/contracts";
 
 /** The storage port the API uses. PostgreSQL in production, in memory for tests and offline demos. */
 export interface TripStore {
@@ -12,9 +12,19 @@ export interface TripStore {
   /** Turns a pending proposal into a saved trip, exactly once per idempotency key. */
   confirmProposal(userId: string, proposalId: string, request: ConfirmRequest): Promise<ConfirmOutcome>;
 
+  /** The plan a saved trip was confirmed from (its latest confirmed proposal), for a mid-trip change. */
+  getTripPlan(userId: string, tripId: string): Promise<TripPlan | null>;
+
   listTrips(userId: string, limit: number): Promise<TripRecord[]>;
   getTrip(userId: string, tripId: string): Promise<TripRecord | null>;
   deleteTrip(userId: string, tripId: string): Promise<boolean>;
+
+  /** Preferences the user saved on purpose: list, set (one per key), delete one, delete all. */
+  listPreferences(userId: string): Promise<SavedPreference[]>;
+  setPreference(userId: string, preference: Preference, now: Date): Promise<SavedPreference>;
+  deletePreference(userId: string, key: PreferenceKey): Promise<boolean>;
+  deleteAllPreferences(userId: string): Promise<number>;
+
   checkHealth(): Promise<boolean>;
 }
 
@@ -24,6 +34,14 @@ export interface ProposalDraft {
   intent: TripIntent;
   origin: LatLng;
   expiresAt: Date;
+  /** Set for a change to a saved trip: confirming it updates that trip, if still at this version. */
+  edit?: { tripId: string; baseVersion: number };
+}
+
+export interface TripPlan {
+  trip: TripRecord;
+  intent: TripIntent;
+  proposal: PlanProposal;
 }
 
 export interface StoredProposal {
@@ -47,7 +65,9 @@ export type ConfirmOutcome =
   | { kind: "not_found" }
   | { kind: "not_pending"; status: string }
   | { kind: "expired" }
-  | { kind: "key_reused" };
+  | { kind: "key_reused" }
+  /** The trip changed since this edit was planned (another device, another tab): plan it again. */
+  | { kind: "version_conflict"; currentVersion: number };
 
 export interface TripStopRecord {
   position: number;
@@ -126,3 +146,12 @@ export function stopsFromProposal(proposal: PlanProposal, origin: LatLng): TripS
 export function withoutRoute(proposal: PlanProposal): PlanProposal {
   return { ...proposal, route: null };
 }
+
+/** A stored row back into the contract. A row the contract does not know (an old key) is skipped. */
+export function toSavedPreference(key: string, value: unknown, updatedAt: Date): SavedPreference | null {
+  const parsed = Preference.safeParse({ key, value });
+  return parsed.success ? { preference: parsed.data, updatedAt: updatedAt.toISOString() } : null;
+}
+
+/** Fixed order, so lists are the same in both stores. */
+export const PREFERENCE_ORDER: PreferenceKey[] = ["avoid_tolls", "avoid_highways", "max_detour_minutes", "accessibility"];

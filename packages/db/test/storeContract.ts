@@ -167,5 +167,57 @@ export function storeContract(name: string, makeStore: () => TripStore | Promise
       expect(trips).toHaveLength(2);
       expect(trips[0]!.createdAt > trips[1]!.createdAt).toBe(true);
     });
+
+    it("saves one value per preference key, lists them in a fixed order, and keeps users apart", async () => {
+      await store.setPreference(ann, { key: "accessibility", value: { accessibleParking: true, wheelchairEntrance: false } }, now);
+      await store.setPreference(ann, { key: "avoid_tolls", value: true }, now);
+      await store.setPreference(ann, { key: "avoid_tolls", value: false }, later(1));
+      const saved = await store.listPreferences(ann);
+      expect(saved.map((p) => p.preference)).toEqual([
+        { key: "avoid_tolls", value: false },
+        { key: "accessibility", value: { accessibleParking: true, wheelchairEntrance: false } },
+      ]);
+      expect(saved[0]!.updatedAt).toBe(later(1).toISOString());
+      expect(await store.listPreferences(bob)).toEqual([]);
+      expect(await store.deletePreference(bob, "avoid_tolls")).toBe(false);
+    });
+
+    it("deletes one preference, then all of them", async () => {
+      await store.setPreference(ann, { key: "avoid_tolls", value: true }, now);
+      await store.setPreference(ann, { key: "max_detour_minutes", value: 10 }, now);
+      await store.setPreference(bob, { key: "avoid_tolls", value: true }, now);
+      expect(await store.deletePreference(ann, "avoid_tolls")).toBe(true);
+      expect((await store.listPreferences(ann)).map((p) => p.preference.key)).toEqual(["max_detour_minutes"]);
+      expect(await store.deleteAllPreferences(ann)).toBe(1);
+      expect(await store.listPreferences(ann)).toEqual([]);
+      expect(await store.listPreferences(bob)).toHaveLength(1);
+    });
+
+    it("changes a saved trip once from its version, and refuses a change planned on an older version", async () => {
+      const first = await confirm(ann, await store.saveProposal(ann, draft()));
+      if (first.kind !== "confirmed") throw new Error(first.kind);
+      const tripId = first.trip.id;
+      expect((await store.getTripPlan(ann, tripId))?.intent).toEqual(sampleIntent);
+      expect(await store.getTripPlan(bob, tripId)).toBeNull();
+
+      const direct = { ...sampleProposal, stops: [] };
+      const edit = (baseVersion: number) =>
+        store.saveProposal(ann, { proposal: direct, intent: { ...sampleIntent, stops: [] }, origin, expiresAt: later(30), edit: { tripId, baseVersion } });
+      const a = await edit(1);
+      const b = await edit(1); // planned at the same time, for instance on a second device
+      const changed = await store.confirmProposal(ann, a, { idempotencyKey: "key-edit-0001", requestHash: "e1", now: later(1) });
+      if (changed.kind !== "confirmed") throw new Error(changed.kind);
+      expect(changed.trip).toMatchObject({ id: tripId, version: 2 });
+      expect(changed.trip.stops.map((st) => st.role)).toEqual(["origin", "destination"]);
+      expect(await store.listTrips(ann, 10)).toHaveLength(1);
+      expect((await store.getTripPlan(ann, tripId))?.intent.stops).toEqual([]);
+
+      expect(await store.confirmProposal(ann, b, { idempotencyKey: "key-edit-0002", requestHash: "e2", now: later(2) })).toEqual({
+        kind: "version_conflict",
+        currentVersion: 2,
+      });
+      const replay = await store.confirmProposal(ann, a, { idempotencyKey: "key-edit-0001", requestHash: "e1", now: later(3) });
+      expect(replay).toMatchObject({ kind: "confirmed", replayed: true, trip: { version: 2 } });
+    });
   });
 }

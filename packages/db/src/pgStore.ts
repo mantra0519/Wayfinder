@@ -3,17 +3,21 @@ import pg from "pg";
 import {
   hashToken,
   newToken,
+  PREFERENCE_ORDER,
   SESSION_TTL_MS,
+  toSavedPreference,
   stopsFromProposal,
   withoutRoute,
   type ConfirmOutcome,
   type ConfirmRequest,
   type ProposalDraft,
   type StoredProposal,
+  type TripPlan,
   type TripRecord,
   type TripStopRecord,
   type TripStore,
 } from "./store.ts";
+import type { Preference, PreferenceKey, SavedPreference } from "@wayfinder/contracts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -73,9 +77,16 @@ export class PgTripStore implements TripStore {
     return withUser(this.pool, userId, async (client) => {
       const proposal = withoutRoute(draft.proposal);
       const { rows } = await client.query<{ id: string }>(
-        `insert into plan_proposal (user_id, status, plan, explanation, expires_at)
-         values ($1, 'pending', $2, $3, $4) returning id`,
-        [userId, { proposal, intent: draft.intent, origin: draft.origin }, JSON.stringify(proposal.explanation), draft.expiresAt],
+        `insert into plan_proposal (user_id, status, plan, explanation, expires_at, trip_id, base_version)
+         values ($1, 'pending', $2, $3, $4, $5, $6) returning id`,
+        [
+          userId,
+          { proposal, intent: draft.intent, origin: draft.origin },
+          JSON.stringify(proposal.explanation),
+          draft.expiresAt,
+          draft.edit?.tripId ?? null,
+          draft.edit?.baseVersion ?? null,
+        ],
       );
       return rows[0]!.id;
     });
@@ -112,26 +123,43 @@ export class PgTripStore implements TripStore {
           throw new Rollback(trip ? { kind: "confirmed", trip, replayed: true } : { kind: "not_found" });
         }
 
-        const { rows } = await client.query("select status, plan, expires_at from plan_proposal where id = $1 for update", [proposalId]);
+        const { rows } = await client.query("select status, plan, expires_at, trip_id, base_version from plan_proposal where id = $1 for update", [proposalId]);
         const proposalRow = rows[0];
         if (!proposalRow) throw new Rollback({ kind: "not_found" });
         if (proposalRow.status !== "pending") throw new Rollback({ kind: "not_pending", status: proposalRow.status });
         if (proposalRow.expires_at <= request.now) throw new Rollback({ kind: "expired" });
 
         const { proposal, origin } = proposalRow.plan;
+        if (proposalRow.trip_id && proposalRow.base_version !== null) {
+          // A change to a saved trip: applied only if nobody changed the trip since it was planned.
+          const tripId: string = proposalRow.trip_id;
+          const updated = await client.query(
+            `update trip set version = version + 1, arrive_by = $3, updated_at = $4, title = coalesce($5, title)
+             where id = $1 and version = $2 returning id`,
+            [tripId, proposalRow.base_version, proposal.deadline?.at ?? null, request.now, request.title ?? null],
+          );
+          if (updated.rowCount === 0) {
+            const current = await client.query("select version from trip where id = $1", [tripId]);
+            const version = current.rows[0]?.version;
+            throw new Rollback(version === undefined ? { kind: "not_found" } : { kind: "version_conflict", currentVersion: version });
+          }
+          await client.query("delete from trip_stop where trip_id = $1", [tripId]);
+          await insertStops(client, userId, tripId, stopsFromProposal(proposal, origin));
+          await client.query("update plan_proposal set status = 'confirmed', decided_at = $2 where id = $1", [proposalId, request.now]);
+          await client.query("update idempotency_key set response_status = 200, response_body = $3 where user_id = $1 and key = $2", [
+            userId,
+            request.idempotencyKey,
+            { tripId },
+          ]);
+          return { kind: "confirmed" as const, trip: (await readTrip(client, tripId))!, replayed: false };
+        }
         const trip = await client.query<{ id: string }>(
           `insert into trip (user_id, status, title, arrive_by, created_at, updated_at)
            values ($1, 'planned', $2, $3, $4, $4) returning id`,
           [userId, request.title ?? proposal.destination.name, proposal.deadline?.at ?? null, request.now],
         );
         const tripId = trip.rows[0]!.id;
-        for (const stop of stopsFromProposal(proposal, origin)) {
-          await client.query(
-            `insert into trip_stop (trip_id, user_id, position, role, name, provider_place_id, lat, lng, visit_minutes, source)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-            [tripId, userId, stop.position, stop.role, stop.name, stop.providerPlaceId, stop.lat, stop.lng, stop.visitMinutes, stop.source],
-          );
-        }
+        await insertStops(client, userId, tripId, stopsFromProposal(proposal, origin));
         await client.query("update plan_proposal set status = 'confirmed', decided_at = $2, trip_id = $3 where id = $1", [
           proposalId,
           request.now,
@@ -148,6 +176,19 @@ export class PgTripStore implements TripStore {
       if (error instanceof Rollback) return error.outcome;
       throw error;
     }
+  }
+
+  async getTripPlan(userId: string, tripId: string): Promise<TripPlan | null> {
+    if (!UUID.test(tripId)) return null;
+    return withUser(this.pool, userId, async (client) => {
+      const trip = await readTrip(client, tripId);
+      if (!trip) return null;
+      const { rows } = await client.query(
+        "select plan from plan_proposal where trip_id = $1 and status = 'confirmed' order by decided_at desc limit 1",
+        [tripId],
+      );
+      return rows[0] ? { trip, intent: rows[0].plan.intent, proposal: rows[0].plan.proposal } : null;
+    });
   }
 
   async listTrips(userId: string, limit: number) {
@@ -171,6 +212,39 @@ export class PgTripStore implements TripStore {
     });
   }
 
+  async listPreferences(userId: string) {
+    return withUser(this.pool, userId, async (client) => {
+      const { rows } = await client.query("select key, value, updated_at from preference");
+      const saved = rows.flatMap((r) => {
+        const row = toSavedPreference(r.key, r.value, new Date(r.updated_at));
+        return row ? [row] : [];
+      });
+      return saved.sort((a, b) => PREFERENCE_ORDER.indexOf(a.preference.key) - PREFERENCE_ORDER.indexOf(b.preference.key));
+    });
+  }
+
+  async setPreference(userId: string, preference: Preference, now: Date): Promise<SavedPreference> {
+    return withUser(this.pool, userId, async (client) => {
+      await client.query(
+        `insert into preference (user_id, key, value, created_at, updated_at) values ($1, $2, $3, $4, $4)
+         on conflict (user_id, key) do update set value = excluded.value, updated_at = excluded.updated_at`,
+        [userId, preference.key, JSON.stringify(preference.value), now],
+      );
+      return { preference, updatedAt: now.toISOString() };
+    });
+  }
+
+  async deletePreference(userId: string, key: PreferenceKey) {
+    return withUser(this.pool, userId, async (client) => {
+      const result = await client.query("delete from preference where key = $1", [key]);
+      return result.rowCount === 1;
+    });
+  }
+
+  async deleteAllPreferences(userId: string) {
+    return withUser(this.pool, userId, async (client) => (await client.query("delete from preference")).rowCount ?? 0);
+  }
+
   async checkHealth() {
     try {
       await this.pool.query("select 1");
@@ -178,6 +252,16 @@ export class PgTripStore implements TripStore {
     } catch {
       return false;
     }
+  }
+}
+
+async function insertStops(client: pg.PoolClient, userId: string, tripId: string, stops: TripStopRecord[]): Promise<void> {
+  for (const stop of stops) {
+    await client.query(
+      `insert into trip_stop (trip_id, user_id, position, role, name, provider_place_id, lat, lng, visit_minutes, source)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [tripId, userId, stop.position, stop.role, stop.name, stop.providerPlaceId, stop.lat, stop.lng, stop.visitMinutes, stop.source],
+    );
   }
 }
 
