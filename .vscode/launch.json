@@ -1,0 +1,49 @@
+{
+  // Run and Debug > "Wayfinder" > F5 starts the database, the API and the web app, and opens the browser.
+  // Keys and DATABASE_URL come from .env. The settings below are for the simulated demo.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev:api",
+      "cwd": "${workspaceFolder}",
+      "env": { "STORE": "postgres", "MODEL_PROVIDER": "groq", "MAPS_PROVIDER": "fixture", "DISRUPTION_FEED": "simulated" },
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "API (AI off)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev:api",
+      "cwd": "${workspaceFolder}",
+      "env": { "STORE": "postgres", "MODEL_PROVIDER": "fake", "MAPS_PROVIDER": "fixture", "DISRUPTION_FEED": "simulated" },
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "Web",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npx vite --open",
+      "cwd": "${workspaceFolder}/apps/web",
+      "presentation": { "hidden": true }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Wayfinder",
+      "configurations": ["API", "Web"],
+      "preLaunchTask": "Start database",
+      "stopAll": true,
+      "presentation": { "order": 1 }
+    },
+    {
+      "name": "Wayfinder (AI off)",
+      "configurations": ["API (AI off)", "Web"],
+      "preLaunchTask": "Start database",
+      "stopAll": true,
+      "presentation": { "order": 2 }
+    }
+  ]
+}
