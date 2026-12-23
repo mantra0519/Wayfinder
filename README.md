@@ -154,6 +154,16 @@ under PostgreSQL row-level security for that user. A real deployment would use a
 | [docs/references.md](docs/references.md) | Every outside source used, and what for |
 | [evals/results.md](evals/results.md) | Eval results: expected, actual, pass or fail for every case |
 
+## My Contributions & Engineering Decisions
+
+Coming from a C#/.NET and Python background with limited TypeScript experience, I applied my existing engineering knowledge while adapting to a new technology stack.
+
+- **Architecture:** Translated familiar .NET design principles into a modular TypeScript architecture with shared contracts, dependency injection and provider abstractions.
+- **AI Design:** Applied my previous agentic AI experience to separate LLM reasoning from deterministic planning, validation and tool execution.
+- **Reliability & Security:** Incorporated circuit breakers, bounded retries, row-level security and idempotency patterns from my professional experience.
+- **Technical Problem-Solving:** Chose algorithms based on problem complexity, resolved provider-specific challenges and designed graceful fallback mechanisms.
+- **Testing & Evaluation:** Documented 15 architectural decisions and improved recorded model case pass rates from 57% to 86% through evaluation-driven prompt refinement.
+
 ## AI coding tools
 
 Claude (Anthropic) was used as a pair-programming assistant on this project. I reviewed, ran and
