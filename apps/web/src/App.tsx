@@ -7,6 +7,7 @@ import { Console, SNAP_SHARE, type Panel, type Snap } from "./components/Console
 import { Dash } from "./components/Dash.tsx";
 import { DriveView } from "./components/DriveView.tsx";
 import { PreferencesPanel, TripsPanel } from "./components/Panels.tsx";
+import { homeStage } from "./lib/home.ts";
 import { manualIntent, stopFor, type ManualTrip } from "./lib/manual.ts";
 import { useMedia } from "./lib/motion.ts";
 import { DEMO_START, locate, ORIGIN_NAMES, pickedOrigin, type Origin } from "./lib/origin.ts";
@@ -192,6 +193,18 @@ export function App() {
     setStage({ at: "ask" });
   }
 
+  /** The Wayfinder button: closes whatever is open and shows "Where to?", or the drive under way. */
+  function goHome() {
+    request.current?.abort();
+    request.current = null;
+    setPanel(null);
+    setProblem(null);
+    setNotice(null);
+    if (homeStage(active && { running, progress: driveState?.progress ?? 0, arrived: driveState?.arrived ?? false }) === "drive") setStage({ at: "drive" });
+    else endDrive();
+    if (phone) setSnap("half");
+  }
+
   /** Nothing of the deleted user stays on screen. The next plan or save starts a new demo user. */
   function forgetUser() {
     request.current?.abort();
@@ -347,7 +360,7 @@ export function App() {
       />
       {picking && <p className="flag" role="status">Tap the map where you start</p>}
       {!picking && maps === "google" && <p className="flag">Route chart, no street map</p>}
-      <Console phone={phone} snap={snap} onSnap={setSnap} panel={panel} onPanel={(next) => { setPanel(next); if (next && phone) setSnap("full"); }} viewKey={viewKey}>
+      <Console phone={phone} snap={snap} onSnap={setSnap} panel={panel} onPanel={(next) => { setPanel(next); if (phone) setSnap(next ? "full" : "half"); }} onHome={goHome} busy={busy} viewKey={viewKey}>
         {offline && <p className="notice bad" role="alert" style={{ marginBottom: 16 }}>Can't reach the server. Trying again every few seconds.</p>}
         {problem && <p className="notice bad" role="alert" style={{ marginBottom: 16 }}>{problem}</p>}
         {notice && !panel && <p className="notice" role="status" style={{ marginBottom: 16 }}>{notice}</p>}

@@ -12,12 +12,14 @@ interface Props {
   onSnap: (snap: Snap) => void;
   panel: Panel | null;
   onPanel: (panel: Panel | null) => void;
+  onHome: () => void;
+  busy: boolean;
   viewKey: string;
   children: ReactNode;
 }
 
 /** The control deck: a floating panel on wide screens, a sheet with three stops on phones. */
-export function Console({ phone, snap, onSnap, panel, onPanel, viewKey, children }: Props) {
+export function Console({ phone, snap, onSnap, panel, onPanel, onHome, busy, viewKey, children }: Props) {
   const [drag, setDrag] = useState<number | null>(null);
   const from = useRef<{ y: number; share: number; moved: boolean } | null>(null);
   const view = useRef<HTMLDivElement>(null);
@@ -35,7 +37,7 @@ export function Console({ phone, snap, onSnap, panel, onPanel, viewKey, children
 
   const share = drag ?? SNAP_SHARE[snap];
   const down = (e: PointerEvent) => {
-    if (!phone || (e.target as HTMLElement).closest(".tab")) return;
+    if (!phone || (e.target as HTMLElement).closest(".tab, .brand")) return;
     from.current = { y: e.clientY, share: SNAP_SHARE[snap], moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -72,16 +74,19 @@ export function Console({ phone, snap, onSnap, panel, onPanel, viewKey, children
         onClick={() => !swallowClick.current && onSnap(snap === "full" ? "half" : snap === "half" ? "full" : "half")}
       />
       <header className="bar" {...handlers}>
-        <span className="brand">
+        <button type="button" className="brand" aria-label="Wayfinder, home" title="Home" disabled={busy} onClick={onHome}>
           <svg viewBox="0 0 26 20" aria-hidden="true"><path d="M2 2l6 15 5-11 5 11 6-15" fill="none" stroke="#CDF03C" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round" /></svg>
           Wayfinder
-        </span>
+        </button>
         <nav aria-label="Panels" className="row" style={{ gap: 2 }}>
           {tab("trips", "Trips")}
           {tab("preferences", "Preferences")}
         </nav>
       </header>
-      <div className="view" ref={view} key={viewKey}>{children}</div>
+      <div className="view" ref={view} key={viewKey}>
+        {panel && <button type="button" className="plain back" onClick={() => onPanel(null)}><span aria-hidden="true">←</span> Back</button>}
+        {children}
+      </div>
     </main>
   );
 }

@@ -41,7 +41,7 @@ export function DriveView(p: Props) {
           ) : (
             <>
               <button type="button" className={started ? "plain" : "go"} onClick={() => p.onRun(!p.running)}>{p.running ? "Pause" : started ? "Resume" : p.simulated ? "Start simulated drive" : "Start driving"}</button>
-              {started && <button type="button" className="plain" onClick={p.onEnd}>End</button>}
+              <button type="button" className="plain" disabled={p.busy} onClick={p.onEnd}>{started ? "End" : "Plan another trip"}</button>
             </>
           )}
         </div>

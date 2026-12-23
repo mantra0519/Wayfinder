@@ -60,7 +60,9 @@ h1:focus, h2:focus { outline: none; }
 /* Console: the controls. A floating deck on wide screens, a drag-up sheet on phones. */
 .console { position: absolute; z-index: 3; left: var(--gap); top: var(--gap); width: var(--console); max-height: calc(100dvh - var(--gap) * 2); display: flex; flex-direction: column; background: var(--deck); border: 1px solid var(--seam); border-radius: 14px; overflow: hidden; }
 .bar { display: flex; align-items: center; gap: 4px; padding: 10px 10px 10px 20px; border-bottom: 1px solid var(--seam); }
-.brand { flex: 1; font-weight: 800; font-size: 18px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 9px; }
+.brand { margin-right: auto; min-height: 44px; padding: 0 8px; margin-left: -8px; background: none; border: 0; border-radius: 8px; font-weight: 800; font-size: 18px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 9px; }
+.brand:hover { background: var(--deck-up); }
+.back { min-height: 44px; padding: 0 14px; margin-bottom: 16px; }
 .brand svg { width: 22px; height: 18px; }
 .tab { min-height: 44px; padding: 0 12px; background: none; border: 0; border-radius: 8px; color: var(--dust); font-size: 15px; }
 .tab:hover { color: var(--bone); background: var(--deck-up); }

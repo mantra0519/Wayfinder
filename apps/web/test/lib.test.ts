@@ -1,3 +1,4 @@
+import { homeStage } from "../src/lib/home.ts";
 import { describe, expect, it } from "vitest";
 import { DriveTracker, SimulatedDrive } from "../src/lib/drive.ts";
 import { gaugeModel } from "../src/lib/gauge.ts";
@@ -106,5 +107,17 @@ describe("manual entry", () => {
     expect(intent.destination.text).toBe("Harbourview Mall");
     expect(intent.stops[0]!.query.category).toBe("fuel");
     expect(intent.constraints).toEqual([{ kind: "arrive_by", at: "2026-12-22T12:00:00-03:30", strength: "must" }]);
+  });
+});
+
+describe("the Wayfinder button", () => {
+  it("shows Where to? when nothing is being driven", () => {
+    expect(homeStage(null)).toBe("ask");
+    expect(homeStage({ running: false, progress: 0, arrived: false })).toBe("ask"); // saved, not started
+    expect(homeStage({ running: false, progress: 900, arrived: true })).toBe("ask");
+  });
+  it("goes back to a drive under way, even a paused one, instead of ending it", () => {
+    expect(homeStage({ running: true, progress: 0, arrived: false })).toBe("drive");
+    expect(homeStage({ running: false, progress: 300, arrived: false })).toBe("drive");
   });
 });
